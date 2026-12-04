@@ -60,14 +60,52 @@ async function enviar(caminho, corpo, metodo = 'POST') {
 }
 
 /**
- * Devolve o dado de exemplo fingindo uma ida ao servidor.
- * Os 300ms existem de propósito: sem eles, o "Carregando..." nunca aparece
- * e ninguém descobre que ele está quebrado só na hora de ligar o backend.
+- Devolve o dado de exemplo fingindo uma ida ao servidor.
+- Os 300ms existem de propósito: sem eles, o "Carregando..." nunca aparece
+- e ninguém descobre que ele está quebrado só na hora de ligar o backend.
  */
 function daExemplos(valor) {
   return new Promise((resolve) => {
     setTimeout(() => resolve(valor), 300);
   });
+}
+
+/** Monta um cliente completo a partir do item resumido de exemplos.clientes. */
+function clienteDeExemploPorId(id) {
+  const encontrado =
+    exemplos.clientes.find((c) => String(c.id) === String(id)) ?? exemplos.clientes[0];
+
+  if (!encontrado) {
+    throw new Error('Cliente não encontrado');
+  }
+
+  const ehJuridica = encontrado.pessoa === 'juridica' || Boolean(encontrado.cnpj);
+
+  return {
+    pessoa: ehJuridica ? 'juridica' : 'fisica',
+    tipoCliente: encontrado.tipoCliente ?? encontrado.tipo ?? 'Consumidor final',
+    nome: encontrado.nome ?? '',
+    cpf: encontrado.cpf ?? '',
+    sexo: encontrado.sexo ?? 'Não informar',
+    razaoSocial: encontrado.razaoSocial ?? (ehJuridica ? encontrado.nome : ''),
+    nomeFantasia: encontrado.nomeFantasia ?? '',
+    cnpj: encontrado.cnpj ?? '',
+    email: encontrado.email ?? '',
+    responsavel: encontrado.responsavel ?? encontrado.pessoaContato ?? '',
+    cep: encontrado.cep ?? '',
+    logradouro: encontrado.logradouro ?? '',
+    numero: encontrado.numero ?? '',
+    complemento: encontrado.complemento ?? '',
+    bairro: encontrado.bairro ?? '',
+    municipio: encontrado.municipio ?? encontrado.cidade ?? 'Belo Horizonte',
+    uf: encontrado.uf ?? 'MG',
+    ativo: encontrado.ativo ?? true,
+    observacoes: encontrado.observacoes ?? '',
+    telefones: encontrado.telefones ?? [
+      { id: 1, tipo: 'WhatsApp', numero: encontrado.telefone ?? '' },
+    ],
+    ...encontrado,
+  };
 }
 
 export const api = {
@@ -89,6 +127,11 @@ export const api = {
   listarClientes: () =>
     USAR_DADOS_DE_EXEMPLO ? daExemplos(exemplos.clientes) : buscar('/clientes'),
 
+  buscarClientePorId: (id) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos(clienteDeExemploPorId(id))
+      : buscar(`/clientes/${id}`),
+
   historicoDoCliente: (id) =>
     USAR_DADOS_DE_EXEMPLO
       ? daExemplos(exemplos.historicoCliente)
@@ -96,6 +139,11 @@ export const api = {
 
   salvarCliente: (cliente) =>
     USAR_DADOS_DE_EXEMPLO ? daExemplos(cliente) : enviar('/clientes', cliente),
+
+  atualizarCliente: (id, cliente) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos({ id, ...cliente })
+      : enviar(`/clientes/${id}`, cliente, 'PUT'),
 
   // --- Estoque ------------------------------------------------------------
   listarEstoque: () =>

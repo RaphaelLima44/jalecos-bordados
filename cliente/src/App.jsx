@@ -19,6 +19,7 @@ import Producao from './paginas/Producao.jsx';
 import Matrizes from './paginas/Matrizes.jsx';
 import Clientes from './paginas/Clientes.jsx';
 import ClienteCadastro from './paginas/ClienteCadastro.jsx';
+import ClienteEditarCadastro from './paginas/ClienteEditarCadastro.jsx';
 import Funcionarios from './paginas/Funcionarios.jsx';
 import FuncionarioCadastro from './paginas/FuncionarioCadastro.jsx';
 
@@ -37,6 +38,7 @@ export default function App() {
       <Route path="/matrizes" element={<Matrizes />} />
       <Route path="/clientes" element={<Clientes />} />
       <Route path="/clientes/novo" element={<ClienteCadastro />} />
+      <Route path="/clientes/:id/editar" element={<ClienteEditarCadastro />} />
       <Route path="/funcionarios" element={<Funcionarios />} />
       <Route path="/funcionarios/novo" element={<FuncionarioCadastro />} />
 

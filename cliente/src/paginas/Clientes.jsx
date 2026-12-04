@@ -53,7 +53,9 @@ export default function Clientes() {
     async function carregar() {
       try {
         const lista = await api.listarClientes();
-        const pedidosDoCliente = await api.historicoDoCliente(lista[0]?.id);
+        const pedidosDoCliente = lista[0]
+          ? await api.historicoDoCliente(lista[0].id)
+          : [];
 
         if (cancelado) return;
 
@@ -74,6 +76,16 @@ export default function Clientes() {
       cancelado = true;
     };
   }, []);
+
+  async function selecionarCliente(cliente) {
+    setSelecionado(cliente);
+    try {
+      const pedidosDoCliente = await api.historicoDoCliente(cliente.id);
+      setHistorico(pedidosDoCliente);
+    } catch {
+      setHistorico([]);
+    }
+  }
 
   // --- 3. Filtrar -----------------------------------------------------------
   // Isto roda a cada redesenho, e tudo bem: filtrar uma lista de alguns
@@ -156,7 +168,7 @@ export default function Clientes() {
                       <button
                         type="button"
                         className="lista__botao"
-                        onClick={() => setSelecionado(cliente)}
+                        onClick={() => selecionarCliente(cliente)}
                       >
                         <span
                           className="inicial"
@@ -218,7 +230,11 @@ export default function Clientes() {
                 </dl>
 
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '20px' }}>
-                  <Link to="/clientes/novo" className="botao" style={{ flex: '1 1 auto' }}>
+                  <Link
+                    to={`/clientes/${selecionado.id}/editar`}
+                    className="botao"
+                    style={{ flex: '1 1 auto' }}
+                  >
                     Editar cadastro
                   </Link>
                   <Link
