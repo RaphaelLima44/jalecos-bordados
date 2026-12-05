@@ -1,8 +1,7 @@
-// Cadastro de cliente.  Rota: /clientes/novo
-// Requisitos: RF-03 (cadastrar, identificando pessoa física ou jurídica e o
-// tipo de cliente), RF-04 (mais de um telefone por cliente).
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+// Edição de cliente. Rota: /clientes/:id/editar
+// Requisitos: RF-03, RF-04 (atualização de dados cadastrais e telefones)
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import Layout from '../componentes/Layout.jsx';
 import Campo from '../componentes/Campo.jsx';
@@ -21,11 +20,18 @@ import {
 const MUNICIPIOS_PADRAO = ['Belo Horizonte', 'Contagem', 'Betim', 'Nova Lima', 'Ribeirão das Neves'];
 const UFS_PADRAO = ['MG', 'SP', 'RJ', 'ES'];
 
-export default function ClienteCadastro() {
+export default function ClienteEditarCadastro() {
+  const { id } = useParams();
   const navegar = useNavigate();
 
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [erros, setErros] = useState({});
+  const [sucesso, setSucesso] = useState('');
+
   const [dados, setDados] = useState({
-    pessoa: 'fisica', // 'fisica' | 'juridica'
+    pessoa: 'fisica',
     tipoCliente: 'Consumidor final',
     nome: '',
     cpf: '',
@@ -46,14 +52,7 @@ export default function ClienteCadastro() {
     observacoes: '',
   });
 
-  const [telefones, setTelefones] = useState([
-    { id: 1, tipo: 'WhatsApp', numero: '' },
-    { id: 2, tipo: 'Celular', numero: '' },
-  ]);
-  const [salvando, setSalvando] = useState(false);
-  const [buscandoCep, setBuscandoCep] = useState(false);
-  const [erros, setErros] = useState({});
-  const [sucesso, setSucesso] = useState('');
+  const [telefones, setTelefones] = useState([]);
 
   const ehFisica = dados.pessoa === 'fisica';
 
@@ -64,6 +63,48 @@ export default function ClienteCadastro() {
   const opcoesUf = UFS_PADRAO.includes(dados.uf)
     ? UFS_PADRAO
     : [...UFS_PADRAO, dados.uf];
+
+  useEffect(() => {
+    async function carregarCliente() {
+      try {
+        const cliente = await api.buscarClientePorId(id);
+
+        setDados({
+          pessoa: cliente.pessoa ?? 'fisica',
+          tipoCliente: cliente.tipoCliente ?? 'Consumidor final',
+          nome: cliente.nome ?? '',
+          cpf: mascaraCpf(cliente.cpf ?? ''),
+          sexo: cliente.sexo ?? 'Não informar',
+          razaoSocial: cliente.razaoSocial ?? '',
+          nomeFantasia: cliente.nomeFantasia ?? '',
+          cnpj: mascaraCnpj(cliente.cnpj ?? ''),
+          email: cliente.email ?? '',
+          responsavel: cliente.responsavel ?? '',
+          cep: mascaraCep(cliente.cep ?? ''),
+          logradouro: cliente.logradouro ?? '',
+          numero: cliente.numero ?? '',
+          complemento: cliente.complemento ?? '',
+          bairro: cliente.bairro ?? '',
+          municipio: cliente.municipio ?? 'Belo Horizonte',
+          uf: cliente.uf ?? 'MG',
+          ativo: cliente.ativo ?? true,
+          observacoes: cliente.observacoes ?? '',
+        });
+
+        setTelefones(
+          cliente.telefones?.length
+            ? cliente.telefones.map((t) => ({ ...t, numero: mascaraTelefone(t.numero) }))
+            : [{ id: Date.now(), tipo: 'WhatsApp', numero: '' }],
+        );
+      } catch (problema) {
+        setErros({ geral: problema.message });
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    carregarCliente();
+  }, [id]);
 
   function atualizarCampo(campo, valor) {
     setDados((anterior) => ({ ...anterior, [campo]: valor }));
@@ -94,18 +135,18 @@ export default function ClienteCadastro() {
   }
 
   function adicionarTelefone() {
-    setTelefones([...telefones, { id: Date.now(), tipo: 'Celular', numero: '' }]);
+    setTelefones([...telefones, { id: Date.now(), tipo: 'Celular', numero: '', novo: true }]);
   }
 
-  function removerTelefone(id) {
-    setTelefones(telefones.filter((telefone) => telefone.id !== id));
+  function removerTelefone(idTelefone) {
+    setTelefones(telefones.filter((telefone) => telefone.id !== idTelefone));
   }
 
-  function alterarTelefone(id, campo, valor) {
+  function alterarTelefone(idTelefone, campo, valor) {
     const valorFormatado = campo === 'numero' ? mascaraTelefone(valor) : valor;
     setTelefones(
       telefones.map((telefone) =>
-        telefone.id === id ? { ...telefone, [campo]: valorFormatado } : telefone,
+        telefone.id === idTelefone ? { ...telefone, [campo]: valorFormatado } : telefone,
       ),
     );
     if (erros.telefones) {
@@ -127,8 +168,8 @@ export default function ClienteCadastro() {
     setSalvando(true);
 
     try {
-      await api.salvarCliente({ ...dados, telefones: telefonesValidos });
-      setSucesso('Cliente cadastrado com sucesso!');
+      await api.atualizarCliente(id, { ...dados, telefones: telefonesValidos });
+      setSucesso('Alterações salvas com sucesso!');
       setTimeout(() => {
         navegar('/clientes');
       }, 1200);
@@ -137,6 +178,14 @@ export default function ClienteCadastro() {
     } finally {
       setSalvando(false);
     }
+  }
+
+  if (carregando) {
+    return (
+      <Layout>
+        <p>Carregando dados do cliente...</p>
+      </Layout>
+    );
   }
 
   const temErros = Object.values(erros).some(Boolean);
@@ -148,9 +197,9 @@ export default function ClienteCadastro() {
           <Icone nome="voltar" tamanho={20} espessura={2.5} />
           Voltar para a lista de clientes
         </Link>
-        <h1 style={{ marginTop: '4px' }}>Novo cliente</h1>
+        <h1 style={{ marginTop: '4px' }}>Editar cliente</h1>
         <p className="cabecalho-pagina__subtitulo">
-          Os campos marcados como obrigatórios precisam ser preenchidos para salvar.
+          Altere as informações desejadas e clique em salvar alterações.
         </p>
       </div>
 
@@ -223,7 +272,6 @@ export default function ClienteCadastro() {
                   id="nome-pf"
                   className="entrada"
                   type="text"
-                  placeholder="Como está no documento"
                   value={dados.nome}
                   onChange={(e) => atualizarCampo('nome', e.target.value)}
                 />
@@ -266,7 +314,6 @@ export default function ClienteCadastro() {
                   id="razao"
                   className="entrada"
                   type="text"
-                  placeholder="Como está no cartão CNPJ"
                   value={dados.razaoSocial}
                   onChange={(e) => atualizarCampo('razaoSocial', e.target.value)}
                 />
@@ -276,7 +323,6 @@ export default function ClienteCadastro() {
                   id="fantasia"
                   className="entrada"
                   type="text"
-                  placeholder="Nome pelo qual é conhecida"
                   value={dados.nomeFantasia}
                   onChange={(e) => atualizarCampo('nomeFantasia', e.target.value)}
                 />
@@ -310,7 +356,6 @@ export default function ClienteCadastro() {
                 id="email"
                 className="entrada"
                 type="email"
-                placeholder="nome@exemplo.com"
                 value={dados.email}
                 onChange={(e) => atualizarCampo('email', e.target.value)}
               />
@@ -320,7 +365,6 @@ export default function ClienteCadastro() {
                 id="responsavel-cli"
                 className="entrada"
                 type="text"
-                placeholder="Representante da turma, comprador, recepção"
                 value={dados.responsavel}
                 onChange={(e) => atualizarCampo('responsavel', e.target.value)}
               />
@@ -349,9 +393,7 @@ export default function ClienteCadastro() {
                       id={`tel-tipo-${telefone.id}`}
                       className="selecao"
                       value={telefone.tipo}
-                      onChange={(evento) =>
-                        alterarTelefone(telefone.id, 'tipo', evento.target.value)
-                      }
+                      onChange={(e) => alterarTelefone(telefone.id, 'tipo', e.target.value)}
                     >
                       <option>WhatsApp</option>
                       <option>Celular</option>
@@ -366,9 +408,7 @@ export default function ClienteCadastro() {
                       type="tel"
                       placeholder="(31) 00000-0000"
                       value={telefone.numero}
-                      onChange={(evento) =>
-                        alterarTelefone(telefone.id, 'numero', evento.target.value)
-                      }
+                      onChange={(e) => alterarTelefone(telefone.id, 'numero', e.target.value)}
                     />
                   </Campo>
 
@@ -430,7 +470,6 @@ export default function ClienteCadastro() {
                 id="logradouro"
                 className="entrada"
                 type="text"
-                placeholder="Rua, avenida ou praça"
                 value={dados.logradouro}
                 onChange={(e) => atualizarCampo('logradouro', e.target.value)}
               />
@@ -441,7 +480,6 @@ export default function ClienteCadastro() {
                 id="numero"
                 className="entrada"
                 type="text"
-                placeholder="123"
                 value={dados.numero}
                 onChange={(e) => atualizarCampo('numero', e.target.value)}
               />
@@ -454,7 +492,6 @@ export default function ClienteCadastro() {
                 id="complemento"
                 className="entrada"
                 type="text"
-                placeholder="Sala, bloco, apartamento"
                 value={dados.complemento}
                 onChange={(e) => atualizarCampo('complemento', e.target.value)}
               />
@@ -521,7 +558,6 @@ export default function ClienteCadastro() {
               id="obs-cli"
               className="area-texto"
               rows={3}
-              placeholder="Preferências, combinados de entrega, qualquer coisa que a equipe precise saber"
               value={dados.observacoes}
               onChange={(e) => atualizarCampo('observacoes', e.target.value)}
             />
@@ -559,7 +595,7 @@ export default function ClienteCadastro() {
             className="botao botao--primario"
             disabled={salvando || Boolean(sucesso)}
           >
-            {salvando ? 'Salvando...' : 'Salvar cliente'}
+            {salvando ? 'Salvando...' : 'Salvar alterações'}
           </button>
         </div>
       </form>

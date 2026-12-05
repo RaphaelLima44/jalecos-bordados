@@ -305,7 +305,7 @@ export default function ClienteCadastro() {
           </p>
 
           <div className="campos" style={{ marginBottom: '20px' }}>
-            <Campo id="email" rotulo="E-mail" largura="largo">
+            <Campo id="email" rotulo="E-mail" largura="largo" ajuda={erros.email}>
               <input
                 id="email"
                 className="entrada"
@@ -425,7 +425,7 @@ export default function ClienteCadastro() {
               </div>
             </Campo>
 
-            <Campo id="logradouro" rotulo="Endereço" largura="largo">
+            <Campo id="logradouro" rotulo="Endereço" largura="largo" ajuda={erros.logradouro}>
               <input
                 id="logradouro"
                 className="entrada"
@@ -436,7 +436,7 @@ export default function ClienteCadastro() {
               />
             </Campo>
 
-            <Campo id="numero" rotulo="Número" largura="estreito">
+            <Campo id="numero" rotulo="Número" largura="estreito" ajuda={erros.numero}>
               <input
                 id="numero"
                 className="entrada"
@@ -459,7 +459,7 @@ export default function ClienteCadastro() {
                 onChange={(e) => atualizarCampo('complemento', e.target.value)}
               />
             </Campo>
-            <Campo id="bairro" rotulo="Bairro">
+            <Campo id="bairro" rotulo="Bairro" ajuda={erros.bairro}>
               <input
                 id="bairro"
                 className="entrada"
@@ -530,9 +530,24 @@ export default function ClienteCadastro() {
 
         {/* --- Ações --- */}
         {temErros && (
-          <p className="entrar__erro" style={{ marginBottom: '12px' }}>
-            {erros.geral || 'Revise os campos destacados acima antes de salvar.'}
-          </p>
+          <div className="entrar__erro" style={{ marginBottom: '12px' }}>
+            {erros.geral ? (
+              <p>{erros.geral}</p>
+            ) : (
+              <>
+                <p style={{ marginBottom: '4px' }}>Revise os campos abaixo antes de salvar:</p>
+                <ul style={{ margin: 0, paddingLeft: '20px' }}>
+                  {Object.entries(erros)
+                    .filter(([, mensagem]) => Boolean(mensagem))
+                    .map(([campo, mensagem]) => (
+                      <li key={campo}>
+                        <strong>{campo}:</strong> {mensagem}
+                      </li>
+                    ))}
+                </ul>
+              </>
+            )}
+          </div>
         )}
 
         {sucesso && (
