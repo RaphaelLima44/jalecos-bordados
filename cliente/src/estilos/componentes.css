@@ -802,3 +802,39 @@
 .sem-quebra {
   white-space: nowrap;
 }
+
+.janela__fundo {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 29, 33, 0.55);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.janela {
+  width: 100%;
+  max-width: 760px;
+  background: var(--branco);
+  border-radius: var(--canto-cartao);
+  border: 1px solid var(--borda);
+}
+
+.janela__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--divisoria);
+}
+
+.janela__corpo {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
