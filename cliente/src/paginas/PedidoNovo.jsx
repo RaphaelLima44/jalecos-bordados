@@ -17,13 +17,15 @@
 // O total é calculado aqui, a partir dos itens, e nunca vem pronto do
 // servidor: se o preço de um item mudar, a soma acompanha sozinha.
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import Layout from '../componentes/Layout.jsx';
 import Campo from '../componentes/Campo.jsx';
 import Etiqueta from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
 import Aviso from '../componentes/Aviso.jsx';
+import JanelaPersonalizacao from '../componentes/JanelaPersonalizacao.jsx';
+import JanelaCancelarPedido from '../componentes/JanelaCancelarPedido.jsx';
 import { api } from '../servicos/api.js';
 import { dinheiro } from '../servicos/formato.js';
 
@@ -31,6 +33,9 @@ export default function PedidoNovo() {
   const [pedido, setPedido] = useState(null);
   const [estado, setEstado] = useState('Em aberto');
   const [carregando, setCarregando] = useState(true);
+  const navegar = useNavigate();
+
+  const [janela, setJanela] = useState('');
 
   useEffect(() => {
     api
@@ -62,6 +67,11 @@ export default function PedidoNovo() {
   /** Remove um item da lista. Nunca mexa no array original: crie um novo. */
   function removerItem(id) {
     setPedido({ ...pedido, itens: pedido.itens.filter((item) => item.id !== id) });
+  }
+
+  function itemAdicionado(item) {
+    setPedido({ ...pedido, itens: [...pedido.itens, item] });
+    setJanela('');
   }
 
   return (
@@ -144,7 +154,11 @@ export default function PedidoNovo() {
               <Icone nome="enviar" tamanho={20} />
               Importar lista de nomes
             </button>
-            <button type="button" className="botao botao--contorno">
+            <button
+              type="button"
+              className="botao botao--contorno"
+              onClick={() => setJanela('item')}
+            >
               <Icone nome="mais" tamanho={20} espessura={2.5} />
               Adicionar item
             </button>
@@ -294,7 +308,11 @@ export default function PedidoNovo() {
       {/* --- Ações --- */}
       <div className="cartao acoes acoes--separadas">
         {/* A ação destrutiva fica longe das outras, do lado oposto (RNF-06). */}
-        <button type="button" className="botao botao--perigo botao--grande">
+        <button
+          type="button"
+          className="botao botao--perigo botao--grande"
+          onClick={() => setJanela('cancelar')}
+        >
           Cancelar pedido
         </button>
 
@@ -307,6 +325,21 @@ export default function PedidoNovo() {
           </button>
         </div>
       </div>
+
+      {janela === 'item' && (
+        <JanelaPersonalizacao
+          pedido={pedido}
+          aoFechar={() => setJanela('')}
+          aoAdicionar={itemAdicionado}
+        />
+      )}
+      {janela === 'cancelar' && (
+        <JanelaCancelarPedido
+          pedido={pedido}
+          aoFechar={() => setJanela('')}
+          aoCancelar={() => navegar('/pedidos')}
+        />
+      )}
     </Layout>
   );
 }
