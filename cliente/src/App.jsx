@@ -22,6 +22,8 @@ import ClienteCadastro from './paginas/ClienteCadastro.jsx';
 import ClienteEditarCadastro from './paginas/ClienteEditarCadastro.jsx';
 import Funcionarios from './paginas/Funcionarios.jsx';
 import FuncionarioCadastro from './paginas/FuncionarioCadastro.jsx';
+import Produtos from './paginas/Produtos.jsx';
+import ProdutoCadastro from './paginas/ProdutoCadastro.jsx';
 
 export default function App() {
   return (
@@ -41,6 +43,9 @@ export default function App() {
       <Route path="/clientes/:id/editar" element={<ClienteEditarCadastro />} />
       <Route path="/funcionarios" element={<Funcionarios />} />
       <Route path="/funcionarios/novo" element={<FuncionarioCadastro />} />
+      <Route path="/produtos" element={<Produtos />} />
+      <Route path="/produtos/novo" element={<ProdutoCadastro />} />
+      <Route path="/produtos/:codigo" element={<ProdutoCadastro />} />
 
       {/* Qualquer endereço que não existe cai no painel. */}
       <Route path="*" element={<Navigate to="/" replace />} />
