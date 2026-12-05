@@ -36,6 +36,11 @@ const TONS = {
   Confirmado: 'verde',
   Estornado: 'vermelho',
 
+  Ativo: 'verde',
+  Inativo: 'cinza',
+  Material: 'azul',
+  Serviço: 'roxo',
+
   // Funcionários
   Administrador: 'roxo',
   'Acesso comum': 'verde',
