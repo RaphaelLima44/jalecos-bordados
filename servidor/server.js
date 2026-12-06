@@ -12,9 +12,10 @@ const pedidosRoutes = require('./src/routes/PedidosRoutes');      // pedidos: li
 const pedidosJanelasRoutes = require('./src/routes/pedidos');     // pedidos: adicionar item e cancelar
 const ordemServicoRoutes = require('./src/routes/OrdemServicoRoutes'); // ordem de serviço do pedido
 const produtosRoutes = require('./src/routes/produtos');          // produtos
-
+const rotasClientes = require('./src/routes/clientes');
 const app = express();
 
+app.use('/clientes', rotasClientes);
 // CORS: deixa o React (outra porta/domínio) chamar a API
 app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
