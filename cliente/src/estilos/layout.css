@@ -11,18 +11,24 @@
 
 .shell {
   display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
+  align-items: flex-start; /* sem isto o menu estica e o sticky não funciona */
   min-height: 100vh;
   background: var(--fundo);
 }
 
 /* --- Menu lateral --------------------------------------------------------- */
 
+/* O menu fica preso à tela (sticky) enquanto o conteúdo rola. Ele tem a
+   altura da janela e, se não couber (tela baixa), rola sozinho por dentro. */
 .menu {
-  flex: 1 1 240px;
-  max-width: 260px;
-  min-width: 240px;
+  flex: 0 0 248px;
+  width: 248px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  z-index: 10;
   background: var(--azul);
   padding: 28px 16px;
   display: flex;
@@ -105,7 +111,7 @@
 /* --- Área de conteúdo ----------------------------------------------------- */
 
 .conteudo {
-  flex: 999 1 560px;
+  flex: 1 1 auto;
   min-width: 0; /* sem isto, uma tabela larga empurra a página inteira */
   padding: 32px 36px 48px;
   display: flex;
@@ -174,6 +180,68 @@
   }
 }
 
+/* Tela estreita (celular, tablet em pé): o menu vira uma barra no topo,
+   presa enquanto a página rola. Os itens ficam numa linha que rola para o
+   lado, e o "Sair" fica ao lado do nome da loja. */
+@media (max-width: 800px) {
+  .shell {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .menu {
+    flex: none;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    padding: 12px 12px 10px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'marca  rodape'
+      'lista  lista';
+    align-items: center;
+    gap: 10px 12px;
+  }
+
+  .menu__marca {
+    grid-area: marca;
+    min-width: 0;
+  }
+
+  .menu__nome {
+    font-size: 18px;
+  }
+
+  .menu__lista {
+    grid-area: lista;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+  }
+
+  .menu__lista .menu__item {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .menu__rodape {
+    grid-area: rodape;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .menu__usuario {
+    display: none;
+  }
+
+  .menu__rodape .menu__item {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 720px) {
   .conteudo {
     padding: 24px 16px 40px;
@@ -183,10 +251,6 @@
   .grade-3 {
     grid-template-columns: 1fr;
   }
-
-  .menu {
-    max-width: 100%;
-  }
 }
 
 /* --- Tela de entrar -------------------------------------------------------
@@ -195,14 +259,14 @@
 
 .entrar {
   display: flex;
-  flex-wrap: wrap;
   align-items: stretch;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .entrar__marca {
-  flex: 1 1 420px;
-  min-width: 320px;
+  flex: 0 1 42%;
+  min-width: 0;
   background: var(--azul);
   padding: 64px 56px;
   display: flex;
@@ -227,7 +291,7 @@
 }
 
 .entrar__area {
-  flex: 999 1 520px;
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -238,6 +302,7 @@
 .entrar__caixa {
   width: 100%;
   max-width: 440px;
+  min-width: 0; /* deixa o cartão encolher no celular em vez de vazar */
   background: var(--branco);
   border: 1px solid var(--borda);
   border-radius: 12px;
@@ -255,6 +320,14 @@
   flex-direction: column;
   gap: 22px;
   margin-top: 32px;
+}
+
+/* .campo (componentes.css) tem flex-basis de 220px, pensado para campos lado
+   a lado. Aqui o formulário é uma coluna, então esses 220px virariam altura
+   e abririam um buraco embaixo de cada campo. */
+.entrar__form .campo {
+  flex: none;
+  min-width: 0;
 }
 
 .entrar__erro {
@@ -283,4 +356,74 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
+}
+
+/* Tablet: a marca encolhe, o formulário continua ao lado. */
+@media (max-width: 1000px) {
+  .entrar__marca {
+    padding: 48px 32px;
+  }
+
+  .entrar__titulo {
+    font-size: 36px;
+  }
+
+  .entrar__area {
+    padding: 40px 24px;
+  }
+}
+
+/* Celular: tudo em uma coluna. A marca vira uma faixa curta no topo,
+   para o formulário aparecer logo sem precisar rolar. */
+@media (max-width: 760px) {
+  .entrar {
+    flex-direction: column;
+  }
+
+  .entrar__marca {
+    flex: none;
+    padding: 28px 20px;
+    gap: 8px;
+  }
+
+  .entrar__titulo {
+    font-size: 28px;
+  }
+
+  .entrar__titulo br {
+    display: none;
+  }
+
+  .entrar__frase {
+    font-size: var(--texto-rotulo);
+    line-height: 1.5;
+  }
+
+  .entrar__area {
+    flex: 1 1 auto;
+    align-items: flex-start;
+    padding: 24px 16px 40px;
+  }
+
+  .entrar__caixa {
+    padding: 28px 20px;
+  }
+
+  .entrar__form {
+    margin-top: 24px;
+  }
+}
+
+/* Celular bem estreito: o cartão some e o formulário ocupa a largura toda. */
+@media (max-width: 400px) {
+  .entrar__area {
+    padding: 0;
+    background: var(--branco);
+  }
+
+  .entrar__caixa {
+    border: 0;
+    border-radius: 0;
+    padding: 24px 16px 32px;
+  }
 }

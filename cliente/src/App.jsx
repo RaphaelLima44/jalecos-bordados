@@ -24,6 +24,9 @@ import Funcionarios from './paginas/Funcionarios.jsx';
 import FuncionarioCadastro from './paginas/FuncionarioCadastro.jsx';
 import Produtos from './paginas/Produtos.jsx';
 import ProdutoCadastro from './paginas/ProdutoCadastro.jsx';
+import SuperAdminVisaoGeral from './paginas/SuperAdminVisaoGeral.jsx';
+import SuperAdminPrecos from './paginas/SuperAdminPrecos.jsx';
+import SuperAdminFiliais from './paginas/SuperAdminFiliais.jsx';
 
 export default function App() {
   return (
@@ -48,6 +51,11 @@ export default function App() {
       <Route path="/produtos" element={<Produtos />} />
       <Route path="/produtos/novo" element={<ProdutoCadastro />} />
       <Route path="/produtos/:codigo" element={<ProdutoCadastro />} />
+
+      {/* Área da proprietária: três abas, cada uma na sua rota. */}
+      <Route path="/super-admin" element={<SuperAdminVisaoGeral />} />
+      <Route path="/super-admin/precos" element={<SuperAdminPrecos />} />
+      <Route path="/super-admin/filiais" element={<SuperAdminFiliais />} />
 
       {/* Qualquer endereço que não existe cai no painel. */}
       <Route path="*" element={<Navigate to="/" replace />} />

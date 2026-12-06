@@ -20,9 +20,21 @@ const ITENS = [
   { rotulo: 'Produção', destino: '/producao', icone: 'producao' },
   { rotulo: 'Matrizes', destino: '/matrizes', icone: 'matrizes' },
   { rotulo: 'Funcionários', destino: '/funcionarios', icone: 'funcionarios' },
+  // soProprietaria: o item some para quem não é a proprietária (super admin).
+  { rotulo: 'Área da proprietária', destino: '/super-admin', icone: 'cadeado', soProprietaria: true },
 ];
 
-export default function MenuLateral({ usuario = 'Usuário', papel = 'Administrador', unidade = 'Loja 02' }) {
+export default function MenuLateral({
+  usuario = 'Usuário',
+  papel = 'Administrador',
+  unidade = 'Loja 02',
+  // Ainda não existe login: por enquanto o item aparece para todo mundo.
+  // Quando o login existir, este valor virá do usuário logado, e só a
+  // proprietária (super admin, que é o mesmo nível de admin) recebe true.
+  ehProprietaria = true,
+}) {
+  const itensVisiveis = ITENS.filter((item) => !item.soProprietaria || ehProprietaria);
+
   return (
     <nav className="menu" aria-label="Menu principal">
       <div className="menu__marca">
@@ -34,7 +46,7 @@ export default function MenuLateral({ usuario = 'Usuário', papel = 'Administrad
         {/* .map() transforma cada item da lista em um link.
             O key é obrigatório e precisa ser único: é como o React sabe
             qual item mudou quando a lista muda. */}
-        {ITENS.map((item) => (
+        {itensVisiveis.map((item) => (
           <NavLink
             key={item.destino}
             to={item.destino}

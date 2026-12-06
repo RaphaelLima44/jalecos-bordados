@@ -38,6 +38,8 @@ const TONS = {
 
   Ativo: 'verde',
   Inativo: 'cinza',
+  Ativa: 'verde', // tabela de preço e unidade
+  Inativa: 'cinza',
   Material: 'azul',
   Serviço: 'roxo',
 
