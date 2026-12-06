@@ -15,6 +15,7 @@ router.get('/apoio/responsaveis', apoio.listarResponsaveis);
 router.get('/', pedidos.listarPedidos);                           
 router.post('/', pedidos.inserirPedido);                         
 router.get('/:id', pedidos.buscarPedido);                         
+router.put('/:id', pedidos.atualizarPedido);                      // botão "Salvar alterações" (só em aberto)
 router.patch('/:id', pedidos.atualizarSituacao);                 
 router.delete('/:id', pedidos.excluirPedido);                     
 
