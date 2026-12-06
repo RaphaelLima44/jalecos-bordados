@@ -53,7 +53,8 @@ async function enviar(caminho, corpo, metodo = 'POST') {
   });
 
   if (!resposta.ok) {
-    throw new Error(`Não consegui salvar em ${caminho} (código ${resposta.status})`);
+    const corpo = await resposta.json().catch(() => ({}));
+    throw new Error(corpo.erro ?? `Não consegui salvar em ${caminho} (código ${resposta.status})`);
   }
 
   return resposta.json();
@@ -108,6 +109,43 @@ function clienteDeExemploPorId(id) {
   };
 }
 
+function guardarProdutoDeExemplo(produto) {
+  const lista = exemplos.produtos;
+  if (produto.codigo) {
+    const posicao = lista.findIndex((p) => p.codigo === produto.codigo);
+    lista[posicao] = produto;
+    return produto;
+  }
+  const novo = { ...produto, codigo: Math.max(0, ...lista.map((p) => p.codigo)) + 1 };
+  lista.push(novo);
+  return novo;
+}
+
+function removerProdutoDeExemplo(codigo) {
+  const posicao = exemplos.produtos.findIndex((p) => p.codigo === codigo);
+  exemplos.produtos.splice(posicao, 1);
+  return { codigo };
+}
+
+function mudarSituacaoDeExemplo(codigo, ativo) {
+  const produto = exemplos.produtos.find((p) => p.codigo === codigo);
+  produto.ativo = ativo;
+  return { codigo, ativo };
+}
+
+function guardarItemDeExemplo(exibicao) {
+  const item = { ...exibicao, id: Date.now() };
+  exemplos.pedido.itens.push(item);
+  return item;
+}
+
+function cancelarPedidoDeExemplo(idPedido) {
+  const naLista = exemplos.pedidos.find((p) => p.id === idPedido);
+  if (naLista) naLista.situacao = 'Cancelado';
+  exemplos.pedido.situacao = 'Cancelado';
+  return { id: idPedido, situacao: 'Cancelado' };
+}
+
 export const api = {
   // --- Painel -------------------------------------------------------------
   painel: () =>
@@ -118,10 +156,47 @@ export const api = {
     USAR_DADOS_DE_EXEMPLO ? daExemplos(exemplos.pedidos) : buscar('/pedidos'),
 
   buscarPedido: (id) =>
-    USAR_DADOS_DE_EXEMPLO ? daExemplos(exemplos.pedido) : buscar(`/pedidos/${id}`),
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos({ ...exemplos.pedido, itens: [...exemplos.pedido.itens] })
+      : buscar(`/pedidos/${id}`),
 
   salvarPedido: (pedido) =>
     USAR_DADOS_DE_EXEMPLO ? daExemplos(pedido) : enviar('/pedidos', pedido),
+
+  adicionarItem: (idPedido, item, exibicao) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos(guardarItemDeExemplo(exibicao))
+      : enviar(`/pedidos/${idPedido}/itens`, item),
+
+  cancelarPedido: (idPedido, motivo) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos(cancelarPedidoDeExemplo(idPedido))
+      : enviar(`/pedidos/${idPedido}/cancelar`, { motivo }),
+
+  listarProdutos: () =>
+    USAR_DADOS_DE_EXEMPLO ? daExemplos([...exemplos.produtos]) : buscar('/produtos'),
+
+  buscarProduto: (codigo) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos(exemplos.produtos.find((p) => p.codigo === Number(codigo)))
+      : buscar(`/produtos/${codigo}`),
+
+  salvarProduto: (produto) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos(guardarProdutoDeExemplo(produto))
+      : produto.codigo
+        ? enviar(`/produtos/${produto.codigo}`, produto, 'PUT')
+        : enviar('/produtos', produto),
+
+  mudarSituacaoProduto: (codigo, ativo) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos(mudarSituacaoDeExemplo(codigo, ativo))
+      : enviar(`/produtos/${codigo}/situacao`, { ativo }, 'PATCH'),
+
+  removerProduto: (codigo) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos(removerProdutoDeExemplo(codigo))
+      : enviar(`/produtos/${codigo}`, {}, 'DELETE'),
 
   // --- Clientes -----------------------------------------------------------
   listarClientes: () =>

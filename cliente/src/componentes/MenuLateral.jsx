@@ -15,6 +15,7 @@ const ITENS = [
   { rotulo: 'Painel', destino: '/', icone: 'painel' },
   { rotulo: 'Pedidos', destino: '/pedidos', icone: 'pedidos' },
   { rotulo: 'Clientes', destino: '/clientes', icone: 'clientes' },
+  { rotulo: 'Produtos', destino: '/produtos', icone: 'produtos' },
   { rotulo: 'Estoque', destino: '/estoque', icone: 'estoque' },
   { rotulo: 'Produção', destino: '/producao', icone: 'producao' },
   { rotulo: 'Matrizes', destino: '/matrizes', icone: 'matrizes' },
