@@ -16,7 +16,7 @@ import Pedidos from './paginas/Pedidos.jsx';
 import PedidoNovo from './paginas/PedidoNovo.jsx';
 import Estoque from './paginas/Estoque.jsx';
 import Producao from './paginas/Producao.jsx';
-import Matrizes from './paginas/Matrizes.jsx';
+import MatrizesFeature from './matrizes/MatrizesFeature.jsx';
 import Clientes from './paginas/Clientes.jsx';
 import ClienteCadastro from './paginas/ClienteCadastro.jsx';
 import ClienteEditarCadastro from './paginas/ClienteEditarCadastro.jsx';
@@ -37,7 +37,7 @@ export default function App() {
       <Route path="/pedidos/novo" element={<PedidoNovo />} />
       <Route path="/estoque" element={<Estoque />} />
       <Route path="/producao" element={<Producao />} />
-      <Route path="/matrizes" element={<Matrizes />} />
+      <Route path="/matrizes/*" element={<MatrizesFeature />} />
       <Route path="/clientes" element={<Clientes />} />
       <Route path="/clientes/novo" element={<ClienteCadastro />} />
       <Route path="/clientes/:id/editar" element={<ClienteEditarCadastro />} />
