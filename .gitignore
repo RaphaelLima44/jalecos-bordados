@@ -1,6 +1,7 @@
 # Dependências. Nunca versione esta pasta: são dezenas de milhares de
 # arquivos que o npm install recria em segundos.
 node_modules/
+.env
 
 # Build
 dist/

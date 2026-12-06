@@ -28,6 +28,18 @@ import * as exemplos from '../dados/index.js';
 
 export const USAR_DADOS_DE_EXEMPLO = true;
 
+// Áreas que JÁ têm back-end pronto: estas sempre chamam o servidor, mesmo com
+// a chave acima ligada. Quando a parte de um colega ficar pronta, é só
+// acrescentar o nome da área aqui.
+//   pedidos  → pedidos, pagamentos e ordem de serviço
+//   produtos → catálogo (a janela "Adicionar item" do pedido lista os produtos daqui)
+const AREAS_COM_SERVIDOR = ['pedidos', 'produtos'];
+
+/** true = devolve os dados de exemplo; false = chama o servidor. */
+function comExemplos(area) {
+  return USAR_DADOS_DE_EXEMPLO && !AREAS_COM_SERVIDOR.includes(area);
+}
+
 // import.meta.env é como o Vite entrega variáveis de ambiente.
 // Para mudar sem mexer no código, crie um arquivo .env.local com:
 //   VITE_API_URL=http://localhost:3000
@@ -38,7 +50,10 @@ async function buscar(caminho) {
   const resposta = await fetch(`${BASE}${caminho}`);
 
   if (!resposta.ok) {
-    throw new Error(`Não consegui carregar ${caminho} (código ${resposta.status})`);
+    const corpo = await resposta.json().catch(() => ({}));
+    const erro = new Error(corpo.erro ?? `Não consegui carregar ${caminho} (código ${resposta.status})`);
+    erro.status = resposta.status;
+    throw erro;
   }
 
   return resposta.json();
@@ -49,13 +64,19 @@ async function enviar(caminho, corpo, metodo = 'POST') {
   const resposta = await fetch(`${BASE}${caminho}`, {
     method: metodo,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(corpo),
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
   });
 
   if (!resposta.ok) {
     const corpo = await resposta.json().catch(() => ({}));
-    throw new Error(corpo.erro ?? `Não consegui salvar em ${caminho} (código ${resposta.status})`);
+    const erro = new Error(corpo.erro ?? `Não consegui salvar em ${caminho} (código ${resposta.status})`);
+    erro.status = resposta.status;
+    erro.dados = corpo; // por exemplo, a lista de peças que faltam ao fechar o pedido
+    throw erro;
   }
+
+  // 204 = deu certo e não veio corpo (exclusões)
+  if (resposta.status === 204) return null;
 
   return resposta.json();
 }
@@ -153,48 +174,82 @@ export const api = {
 
   // --- Pedidos ------------------------------------------------------------
   listarPedidos: () =>
-    USAR_DADOS_DE_EXEMPLO ? daExemplos(exemplos.pedidos) : buscar('/pedidos'),
+    comExemplos('pedidos') ? daExemplos(exemplos.pedidos) : buscar('/pedidos'),
 
   buscarPedido: (id) =>
-    USAR_DADOS_DE_EXEMPLO
+    comExemplos('pedidos')
       ? daExemplos({ ...exemplos.pedido, itens: [...exemplos.pedido.itens] })
       : buscar(`/pedidos/${id}`),
 
   salvarPedido: (pedido) =>
-    USAR_DADOS_DE_EXEMPLO ? daExemplos(pedido) : enviar('/pedidos', pedido),
+    comExemplos('pedidos') ? daExemplos(pedido) : enviar('/pedidos', pedido),
 
   adicionarItem: (idPedido, item, exibicao) =>
-    USAR_DADOS_DE_EXEMPLO
+    comExemplos('pedidos')
       ? daExemplos(guardarItemDeExemplo(exibicao))
       : enviar(`/pedidos/${idPedido}/itens`, item),
 
   cancelarPedido: (idPedido, motivo) =>
-    USAR_DADOS_DE_EXEMPLO
+    comExemplos('pedidos')
       ? daExemplos(cancelarPedidoDeExemplo(idPedido))
       : enviar(`/pedidos/${idPedido}/cancelar`, { motivo }),
 
+  // Daqui para baixo, só servidor: não existem em dados de exemplo.
+  criarPedido: (dados) => enviar('/pedidos', dados),
+  atualizarPedido: (id, dados) => enviar(`/pedidos/${id}`, dados, 'PUT'),
+  mudarSituacaoPedido: (id, situacao) => enviar(`/pedidos/${id}`, { situacao }, 'PATCH'),
+  excluirPedido: (id) => enviar(`/pedidos/${id}`, undefined, 'DELETE'),
+  removerItem: (id, idItem) => enviar(`/pedidos/${id}/itens/${idItem}`, undefined, 'DELETE'),
+  disponibilidadeDoPedido: (id) => buscar(`/pedidos/${id}/disponibilidade`),
+  fecharPedido: (id, almoxarifadoId) => enviar(`/pedidos/${id}/fechar`, { almoxarifadoId }),
+  enviarParaProducao: (id) => enviar(`/pedidos/${id}/producao`, {}),
+
+  lancarPagamento: (id, pagamento) => enviar(`/pedidos/${id}/pagamentos`, pagamento),
+  estornarPagamento: (id, idPagamento, motivo) =>
+    enviar(`/pedidos/${id}/pagamentos/${idPagamento}/estornar`, { motivo }),
+
+  registrarNotaFiscal: (id, numero) => enviar(`/pedidos/${id}/nota-fiscal`, { numero }, 'PATCH'),
+  registrarPostagem: (id, postagem) => enviar(`/pedidos/${id}/postagem`, postagem),
+  registrarComunicacao: (id) => enviar(`/pedidos/${id}/comunicado`, {}, 'PATCH'),
+
+  // Listas de apoio das janelas do pedido
+  buscarClientesDoPedido: (busca) =>
+    buscar(`/pedidos/apoio/clientes?busca=${encodeURIComponent(busca)}`),
+  listarAlmoxarifados: () => buscar('/pedidos/apoio/almoxarifados'),
+  listarResponsaveis: () => buscar('/pedidos/apoio/responsaveis'),
+
+  // Ordem de serviço (fica dentro da tela do pedido)
+  buscarOrdemServico: (id) =>
+    buscar(`/pedidos/${id}/ordem-servico`).catch((erro) => {
+      if (erro.status === 404) return null; // o pedido ainda não tem OS
+      throw erro;
+    }),
+  gerarOrdemServico: (id, dados) => enviar(`/pedidos/${id}/ordem-servico`, dados),
+  novaTarefa: (id, tarefa) => enviar(`/pedidos/${id}/ordem-servico/tarefas`, tarefa),
+  excluirTarefa: (id, idTarefa) => enviar(`/pedidos/${id}/ordem-servico/tarefas/${idTarefa}`, undefined, 'DELETE'),
+
   listarProdutos: () =>
-    USAR_DADOS_DE_EXEMPLO ? daExemplos([...exemplos.produtos]) : buscar('/produtos'),
+    comExemplos('produtos') ? daExemplos([...exemplos.produtos]) : buscar('/produtos'),
 
   buscarProduto: (codigo) =>
-    USAR_DADOS_DE_EXEMPLO
+    comExemplos('produtos')
       ? daExemplos(exemplos.produtos.find((p) => p.codigo === Number(codigo)))
       : buscar(`/produtos/${codigo}`),
 
   salvarProduto: (produto) =>
-    USAR_DADOS_DE_EXEMPLO
+    comExemplos('produtos')
       ? daExemplos(guardarProdutoDeExemplo(produto))
       : produto.codigo
         ? enviar(`/produtos/${produto.codigo}`, produto, 'PUT')
         : enviar('/produtos', produto),
 
   mudarSituacaoProduto: (codigo, ativo) =>
-    USAR_DADOS_DE_EXEMPLO
+    comExemplos('produtos')
       ? daExemplos(mudarSituacaoDeExemplo(codigo, ativo))
       : enviar(`/produtos/${codigo}/situacao`, { ativo }, 'PATCH'),
 
   removerProduto: (codigo) =>
-    USAR_DADOS_DE_EXEMPLO
+    comExemplos('produtos')
       ? daExemplos(removerProdutoDeExemplo(codigo))
       : enviar(`/produtos/${codigo}`, {}, 'DELETE'),
 

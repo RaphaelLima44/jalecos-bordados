@@ -1,45 +1,80 @@
-// Lista de pedidos.  Rota: /pedidos
+// Lista de pedidos.  Rota: /pedidos  (e /pedidos/novo, que já abre o pop-up)
 // Requisitos: RF-50 (situação com cor e texto), RF-52 (localizar pedido por
-// número, cliente, situação, período e origem).
+// número, cliente, telefone, situação, período e origem), RF-55 (prontos que
+// falta avisar o cliente).
 //
 // DECISÃO DA REUNIÃO DE 6 DE NOVEMBRO: não existe mais orçamento separado.
 // O registro nasce EM ABERTO (faz o papel do orçamento, sem reservar peça) e
 // vira FECHADO quando é confirmado. Por isso o filtro principal são os três
 // botões Todos / Em aberto / Fechados, que o Samuel propôs por serem mais
 // diretos para quem não tem familiaridade com sistema.
+//
+// "Novo pedido" abre um pop-up (JanelaNovoPedido). Ao criar, vai direto para
+// a tela do pedido, onde se adicionam os itens.
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import Layout from '../componentes/Layout.jsx';
 import CabecalhoPagina from '../componentes/CabecalhoPagina.jsx';
 import Campo from '../componentes/Campo.jsx';
 import Etiqueta from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
+import JanelaNovoPedido from '../componentes/JanelaNovoPedido.jsx';
 import { api } from '../servicos/api.js';
 import { dinheiro } from '../servicos/formato.js';
+import { dataCurta, diasAtras, inicioDoMes } from '../servicos/datas.js';
+import '../estilos/pedido.css';
 
 // A legenda de cores da tabela. Os nomes têm que ser os mesmos que o
 // componente Etiqueta conhece, senão a bolinha sai de uma cor e a etiqueta
 // da tabela de outra.
 const LEGENDA = [
   { rotulo: 'Negociação', cor: 'var(--amarelo-texto)' },
-  { rotulo: 'Orçamento enviado', cor: 'var(--azulclaro-texto)' },
+  { rotulo: 'Expirado', cor: 'var(--cinza-texto)' },
   { rotulo: 'Aprovado', cor: 'var(--verde-texto)' },
   { rotulo: 'Em produção', cor: 'var(--roxo-texto)' },
   { rotulo: 'Pronto', cor: 'var(--ciano-texto)' },
+  { rotulo: 'Enviado', cor: 'var(--azulclaro-texto)' },
   { rotulo: 'Entregue', cor: 'var(--cinza-texto)' },
   { rotulo: 'Cancelado', cor: 'var(--vermelho-texto)' },
 ];
 
-export default function Pedidos() {
+// "Enviado" ainda não está na tabela de cores da Etiqueta: passa o tom aqui.
+const TOM_EXTRA = { Enviado: 'azul' };
+
+const POR_PAGINA = 50; // RF-52
+
+// Período escolhido → data mínima e máxima do pedido ('AAAA-MM-DD')
+function limitesDoPeriodo(periodo, de, ate) {
+  if (periodo === 'Últimos 30 dias') return [diasAtras(30), null];
+  if (periodo === 'Este mês') return [inicioDoMes(0), null];
+  if (periodo === 'Mês passado') return [inicioDoMes(1), diasAntesDe(inicioDoMes(0))];
+  if (periodo === 'Escolher datas') return [de || null, ate || null];
+  return [null, null]; // Todos
+}
+
+function diasAntesDe(iso) {
+  const data = new Date(`${iso}T00:00:00`);
+  data.setDate(data.getDate() - 1);
+  return data.toLocaleDateString('sv-SE');
+}
+
+export default function Pedidos({ abrirNovo = false }) {
+  const navegar = useNavigate();
+
   const [pedidos, setPedidos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [novoAberto, setNovoAberto] = useState(abrirNovo);
 
   const [estado, setEstado] = useState('Todos'); // Todos | Em aberto | Fechado
   const [busca, setBusca] = useState('');
   const [situacao, setSituacao] = useState('Todas');
   const [origem, setOrigem] = useState('Todas');
+  const [periodo, setPeriodo] = useState('Todos');
+  const [de, setDe] = useState('');
+  const [ate, setAte] = useState('');
+  const [pagina, setPagina] = useState(1);
 
   useEffect(() => {
     api
@@ -49,33 +84,70 @@ export default function Pedidos() {
       .finally(() => setCarregando(false));
   }, []);
 
+  // Qualquer filtro novo volta para a página 1
+  useEffect(() => setPagina(1), [estado, busca, situacao, origem, periodo, de, ate]);
+
+  const [minimo, maximo] = limitesDoPeriodo(periodo, de, ate);
+  const termo = busca.toLowerCase();
+  const soDigitos = busca.replace(/\D/g, '');
+
   const visiveis = pedidos.filter((pedido) => {
     const texto = `${pedido.numero} ${pedido.cliente}`.toLowerCase();
+    const telefone = (pedido.telefone ?? '').replace(/\D/g, '');
+    const achou = texto.includes(termo) || (soDigitos.length >= 3 && telefone.includes(soDigitos));
     return (
-      texto.includes(busca.toLowerCase()) &&
+      achou &&
       (estado === 'Todos' || pedido.estado === estado) &&
       (situacao === 'Todas' || pedido.situacao === situacao) &&
-      (origem === 'Todas' || pedido.origem === origem)
+      (origem === 'Todas' || pedido.origem === origem) &&
+      (!minimo || pedido.dataPedido >= minimo) &&
+      (!maximo || pedido.dataPedido <= maximo)
     );
   });
+
+  const totalPaginas = Math.max(1, Math.ceil(visiveis.length / POR_PAGINA));
+  const daPagina = visiveis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const prontosSemAviso = pedidos.filter((p) => ['Pronto', 'Enviado'].includes(p.status) && !p.comunicado);
 
   function limparFiltros() {
     setBusca('');
     setSituacao('Todas');
     setOrigem('Todas');
     setEstado('Todos');
+    setPeriodo('Todos');
+    setDe('');
+    setAte('');
   }
 
   return (
     <Layout>
       <CabecalhoPagina titulo="Pedidos" subtitulo={`${visiveis.length} registros encontrados`}>
-        <Link to="/pedidos/novo" className="botao botao--primario">
+        <button type="button" className="botao botao--primario" onClick={() => setNovoAberto(true)}>
           <Icone nome="mais" espessura={2.5} />
           Novo pedido
-        </Link>
+        </button>
       </CabecalhoPagina>
 
       {erro && <p className="entrar__erro">{erro}</p>}
+
+      {/* RF-55: pedidos prontos que falta avisar */}
+      {prontosSemAviso.length > 0 && (
+        <p className="aviso aviso--destaque" role="status" style={{ margin: 0 }}>
+          <span className="aviso__texto">
+            <strong>
+              {prontosSemAviso.length === 1
+                ? '1 pedido pronto ainda não foi avisado ao cliente:'
+                : `${prontosSemAviso.length} pedidos prontos ainda não foram avisados ao cliente:`}
+            </strong>{' '}
+            {prontosSemAviso.map((p, indice) => (
+              <span key={p.id}>
+                {indice > 0 && ', '}
+                <Link to={`/pedidos/${p.id}`}>{p.numero}</Link>
+              </span>
+            ))}
+          </span>
+        </p>
+      )}
 
       {/* --- Botões de em aberto e fechado --- */}
       <section className="cartao cartao--preenchido" aria-label="Filtros">
@@ -137,13 +209,30 @@ export default function Pedidos() {
           </Campo>
 
           <Campo id="periodo" rotulo="Período">
-            <select id="periodo" className="selecao" defaultValue="Últimos 30 dias">
+            <select
+              id="periodo"
+              className="selecao"
+              value={periodo}
+              onChange={(evento) => setPeriodo(evento.target.value)}
+            >
+              <option>Todos</option>
               <option>Últimos 30 dias</option>
               <option>Este mês</option>
               <option>Mês passado</option>
               <option>Escolher datas</option>
             </select>
           </Campo>
+
+          {periodo === 'Escolher datas' && (
+            <>
+              <Campo id="de" rotulo="De">
+                <input id="de" className="entrada" type="date" value={de} onChange={(e) => setDe(e.target.value)} />
+              </Campo>
+              <Campo id="ate" rotulo="Até">
+                <input id="ate" className="entrada" type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
+              </Campo>
+            </>
+          )}
 
           <button type="button" className="botao botao--contorno" onClick={limparFiltros}>
             Limpar filtros
@@ -188,26 +277,41 @@ export default function Pedidos() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visiveis.map((pedido) => (
+                  {daPagina.map((pedido) => (
                     <tr key={pedido.id}>
                       <td>
                         <Link
-                          to="/pedidos/novo"
+                          to={`/pedidos/${pedido.id}`}
                           style={{ fontWeight: 600, textDecoration: 'none' }}
                         >
                           {pedido.numero}
                         </Link>
                         <span className="lista__detalhe">{pedido.estado}</span>
                       </td>
-                      <td>{pedido.cliente}</td>
+                      <td>
+                        {pedido.cliente}
+                        {pedido.telefone && <span className="lista__detalhe">{pedido.telefone}</span>}
+                      </td>
                       <td className="texto-suave">{pedido.origem}</td>
-                      <td>{pedido.entrega}</td>
+                      <td>{dataCurta(pedido.entrega)}</td>
                       <td className="alinhar-direita numero">{dinheiro(pedido.valor)}</td>
                       <td>
-                        <Etiqueta texto={pedido.situacao} />
+                        <Etiqueta texto={pedido.situacao} tom={TOM_EXTRA[pedido.situacao]} />
+                        {['Pronto', 'Enviado'].includes(pedido.status) && !pedido.comunicado && (
+                          <span className="lista__detalhe">Falta avisar o cliente</span>
+                        )}
                       </td>
                     </tr>
                   ))}
+                  {daPagina.length === 0 && (
+                    <tr>
+                      <td colSpan="6" className="texto-suave">
+                        {pedidos.length === 0
+                          ? 'Nenhum pedido ainda. Use o botão Novo pedido.'
+                          : 'Nenhum pedido com esses filtros.'}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -217,22 +321,34 @@ export default function Pedidos() {
               style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'space-between', alignItems: 'center' }}
             >
               <span>
-                Mostrando {visiveis.length} de {pedidos.length}
+                Mostrando {daPagina.length} de {visiveis.length}
               </span>
-              {/* RF-52 pede paginação de até 50 registros por página.
-                  Com dados de exemplo cabe tudo em uma página só; quando o
-                  backend existir, a paginação vem dele. */}
+              {/* RF-52: paginação de até 50 registros por página */}
               <div className="paginacao">
-                <button type="button">Anterior</button>
-                <button type="button" aria-current="page">
-                  1
+                <button type="button" disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>
+                  Anterior
                 </button>
-                <button type="button">Próxima</button>
+                <button type="button" aria-current="page">
+                  {pagina} de {totalPaginas}
+                </button>
+                <button type="button" disabled={pagina === totalPaginas} onClick={() => setPagina(pagina + 1)}>
+                  Próxima
+                </button>
               </div>
             </div>
           </>
         )}
       </section>
+
+      {novoAberto && (
+        <JanelaNovoPedido
+          aoFechar={() => {
+            setNovoAberto(false);
+            if (abrirNovo) navegar('/pedidos', { replace: true });
+          }}
+          aoCriar={(pedido) => navegar(`/pedidos/${pedido.id}`)}
+        />
+      )}
     </Layout>
   );
 }
