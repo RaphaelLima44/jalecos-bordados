@@ -34,7 +34,9 @@ export default function App() {
       {/* Telas internas */}
       <Route path="/" element={<Painel />} />
       <Route path="/pedidos" element={<Pedidos />} />
-      <Route path="/pedidos/novo" element={<PedidoNovo />} />
+      {/* "Novo pedido" é um pop-up da lista; /pedidos/novo abre a lista já com ele aberto. */}
+      <Route path="/pedidos/novo" element={<Pedidos abrirNovo />} />
+      <Route path="/pedidos/:id" element={<PedidoNovo />} />
       <Route path="/estoque" element={<Estoque />} />
       <Route path="/producao" element={<Producao />} />
       <Route path="/matrizes/*" element={<MatrizesFeature />} />

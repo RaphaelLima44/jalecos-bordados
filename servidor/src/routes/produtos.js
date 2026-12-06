@@ -1,6 +1,6 @@
-import { Router } from 'express';
+const { Router } = require('express');
 
-import { banco } from '../banco.js';
+const banco = require('../database/connections');
 
 const rotas = Router();
 
@@ -140,4 +140,4 @@ rotas.delete('/:codigo', async (req, res, next) => {
   }
 });
 
-export default rotas;
+module.exports = rotas;

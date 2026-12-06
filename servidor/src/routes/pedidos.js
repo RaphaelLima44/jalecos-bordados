@@ -1,6 +1,6 @@
-import { Router } from 'express';
+const { Router } = require('express');
 
-import { banco } from '../banco.js';
+const banco = require('../database/connections');
 
 const rotas = Router();
 
@@ -144,4 +144,4 @@ rotas.post('/:id/cancelar', async (req, res, next) => {
   }
 });
 
-export default rotas;
+module.exports = rotas;
