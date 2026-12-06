@@ -2,9 +2,7 @@
    Dados de exemplo para testar a API
    Ordem para rodar no Workbench:
      1. schema.sql
-     2. alteracoes-produtos-pedidos.sql  (cria os tipos Material/Serviço e 3 produtos)
-     3. alteracoes-pedidos-os.sql        (pagamentos, reserva de estoque, OS)
-     4. este arquivo
+     2. este arquivo
    ============================================================ */
 USE jalecosbordado;
 SET NAMES utf8mb4;
@@ -39,3 +37,13 @@ INSERT INTO Funcionarios (Nome, CPF, Telefone, fk_Setor_IdSetor) VALUES
   ('Rosa Bordadeira', '222.222.222-22', '(31) 98888-0001', (SELECT IdSetor FROM Setor WHERE Nome = 'Bordado')),
   ('Marta Costureira', '333.333.333-33', '(31) 98888-0002', (SELECT IdSetor FROM Setor WHERE Nome = 'Costura')),
   ('Lúcia Vendedora', '444.444.444-44', '(31) 98888-0003', (SELECT IdSetor FROM Setor WHERE Nome = 'Vendas'));
+
+INSERT INTO Produto (SKU, Nome, Modelo, Cor, Tamanho, Tecido, EstoqueMinimo, Localizacao, Ativo,
+                     fk_TipoDeProduto_IdTipoProduto)
+VALUES
+  ('JAL-GAB-BR-M', 'Jaleco gabardine branco', 'Jaleco clássico', 'Branco', 'M', 'Gabardine', 15,
+   'Sala 1, prateleira B', TRUE, (SELECT IdTipoProduto FROM TipoDeProduto WHERE Nome = 'Material')),
+  ('JAL-MIC-AZ-M', 'Jaleco microfibra azul-marinho', 'Jaleco acinturado', 'Azul-marinho', 'M',
+   'Microfibra', 20, 'Lote 4', TRUE, (SELECT IdTipoProduto FROM TipoDeProduto WHERE Nome = 'Material')),
+  ('SER-BOR-NOM', 'Bordado de nome', 'Serviço de bordado', NULL, NULL, NULL, NULL, NULL, TRUE,
+   (SELECT IdTipoProduto FROM TipoDeProduto WHERE Nome = 'Serviço'));

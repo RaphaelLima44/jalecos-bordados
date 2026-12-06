@@ -6,7 +6,7 @@ CREATE DATABASE jalecosbordado;
 
 USE jalecosbordado;
 
-/* ---------- Matrizes e bordados ---------- */
+/*  Matrizes e bordados  */
 
 CREATE TABLE Matriz (
     IdMatriz INT AUTO_INCREMENT PRIMARY KEY,
@@ -33,7 +33,7 @@ CREATE TABLE Bordado (
     ON DELETE SET NULL
 );
 
-/* ---------- Localidades ---------- */
+/*  Localidades  */
 
 CREATE TABLE Estados (
     IdEstado INT AUTO_INCREMENT PRIMARY KEY,
@@ -50,7 +50,7 @@ CREATE TABLE Municipios (
     ON DELETE RESTRICT
 );
 
-/* ---------- Clientes e endereços ---------- */
+/*  Clientes e endereços  */
 
 CREATE TABLE Clientes (
     IdCliente INT AUTO_INCREMENT PRIMARY KEY,
@@ -81,7 +81,7 @@ CREATE TABLE Enderecos (
     ON DELETE CASCADE
 );
 
-/* ---------- Funcionários e usuários ---------- */
+/*  Funcionários e usuários  */
 
 CREATE TABLE Setor (
     IdSetor INT AUTO_INCREMENT PRIMARY KEY,
@@ -111,7 +111,7 @@ CREATE TABLE Usuarios (
     ON DELETE CASCADE
 );
 
-/* ---------- Produtos e estoque ---------- */
+/*  Produtos e estoque  */
 
 CREATE TABLE TipoDeProduto (
     IdTipoProduto INT AUTO_INCREMENT PRIMARY KEY,
@@ -151,7 +151,7 @@ CREATE TABLE Estoque (
     ON DELETE RESTRICT
 );
 
-/* ---------- Preços ---------- */
+/*  Preços  */
 
 CREATE TABLE TabelaDePreco (
     IdTabela INT AUTO_INCREMENT PRIMARY KEY,
@@ -172,7 +172,7 @@ CREATE TABLE ItemTabelaDePreco (
     ON DELETE CASCADE
 );
 
-/* ---------- Pedidos ---------- */
+/*  Pedidos  */
 
 CREATE TABLE Pedido (
     NumeroPedido INT AUTO_INCREMENT PRIMARY KEY,
@@ -223,7 +223,7 @@ CREATE TABLE ItemPedido (
     ON DELETE SET NULL
 );
 
-/* ---------- Ordens de serviço ---------- */
+/*  Ordens de serviço  */
 
 CREATE TABLE OrdemDeServico (
     IdOrdem INT AUTO_INCREMENT PRIMARY KEY,
@@ -249,7 +249,7 @@ CREATE TABLE ItensOrdemServico (
     ON DELETE CASCADE
 );
 
-/* ---------- Agenda e tarefas ---------- */
+/* Agenda e tarefas */
 
 -- Uma agenda contém várias tarefas
 CREATE TABLE Agenda (
@@ -281,7 +281,7 @@ CREATE TABLE Tarefas (
     ON DELETE SET NULL
 );
 
-/* ---------- Postagens ---------- */
+/* Postagens  */
 
 CREATE TABLE Postagem (
     IdPostagem INT AUTO_INCREMENT PRIMARY KEY,
@@ -296,3 +296,70 @@ CREATE TABLE Postagem (
     FOREIGN KEY (fk_Pedido_NumeroPedido) REFERENCES Pedido (NumeroPedido)
     ON DELETE CASCADE
 );
+
+/* Pedido 
+   Status ganha 'Aprovado': o pedido fechado, com estoque reservado,
+   esperando pagamento para ir à produção (RF-15, RF-43).          */
+ALTER TABLE Pedido
+    MODIFY Status ENUM('Aberto', 'Aprovado', 'Em producao', 'Pronto', 'Enviado', 'Entregue', 'Cancelado')
+        NOT NULL DEFAULT 'Aberto',
+    ADD DataValidade DATE,                 -- até quando vale o pedido em aberto (RF-40)
+    ADD NumeroNotaFiscal VARCHAR(50),      -- RF-48
+    ADD DataComunicacao DATE;              -- quando o cliente foi avisado que está pronto (RF-56)
+
+/* Pagamentos do pedido (RF-42, RF-43, RF-44)  */
+CREATE TABLE Pagamento (
+    IdPagamento INT AUTO_INCREMENT PRIMARY KEY,
+    Tipo ENUM('Integral', 'Sinal', 'Saldo', 'Mostruário') NOT NULL,
+    Forma VARCHAR(30) NOT NULL,            -- Pix, dinheiro, cartão...
+    Valor DECIMAL(10,2) NOT NULL,
+    DataPagamento DATE NOT NULL,
+    Comprovante VARCHAR(255),              -- número ou observação do comprovante
+    Situacao ENUM('Confirmado', 'Estornado') NOT NULL DEFAULT 'Confirmado',
+    MotivoEstorno VARCHAR(255),
+    DataEstorno DATETIME,
+    fk_Pedido_NumeroPedido INT NOT NULL,
+    CHECK (Valor > 0),
+    FOREIGN KEY (fk_Pedido_NumeroPedido) REFERENCES Pedido (NumeroPedido)
+    ON DELETE CASCADE
+);
+
+/* Expedição (RF-49) */
+ALTER TABLE Postagem
+    ADD Transportadora VARCHAR(50);
+
+/* Estoque: quantidade reservada (RF-12, RF-15)
+   Saldo     = o que está livre para vender
+   Reservado = peças de pedidos fechados que ainda não saíram
+   Fechar o pedido tira do Saldo e põe no Reservado.               */
+ALTER TABLE Estoque
+    ADD Reservado INT NOT NULL DEFAULT 0;
+
+/* Ordem de serviço e tarefas (RF-27, RF-28)  */
+ALTER TABLE OrdemDeServico
+    ADD DataEmissao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE Tarefas
+    ADD Tipo ENUM('Bordado', 'Costura') NOT NULL DEFAULT 'Bordado',
+    ADD Unidade VARCHAR(50),
+    ADD Maquina VARCHAR(50),
+    ADD TempoEstimado INT;                 -- em minutos
+
+-- Uma ordem de serviço por pedido
+ALTER TABLE OrdemDeServico
+    ADD UNIQUE (fk_Pedido_NumeroPedido);
+
+
+ALTER TABLE Produto
+    ADD SKU VARCHAR(30) UNIQUE,
+    ADD EstoqueMinimo INT,
+    ADD Localizacao VARCHAR(100),
+    ADD Ativo BOOLEAN NOT NULL DEFAULT TRUE;
+
+INSERT INTO TipoDeProduto (Nome) VALUES ('Material'), ('Serviço');
+
+ALTER TABLE Pedido
+    ADD MotivoCancelamento VARCHAR(500),
+    ADD fk_Almoxarifado_IdAlmoxarifado INT,
+    ADD FOREIGN KEY (fk_Almoxarifado_IdAlmoxarifado)
+        REFERENCES Almoxarifado (IdAlmoxarifado) ON DELETE RESTRICT;
