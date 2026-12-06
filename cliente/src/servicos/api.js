@@ -26,7 +26,7 @@
 
 import * as exemplos from '../dados/index.js';
 
-export const USAR_DADOS_DE_EXEMPLO = true;
+export const USAR_DADOS_DE_EXEMPLO = false;
 
 // import.meta.env é como o Vite entrega variáveis de ambiente.
 // Para mudar sem mexer no código, crie um arquivo .env.local com:
