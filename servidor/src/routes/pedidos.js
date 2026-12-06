@@ -1,6 +1,7 @@
 const { Router } = require('express');
 
 const banco = require('../database/connections');
+const { devolverReserva } = require('../repositories/PedidoRepository');
 
 const rotas = Router();
 
@@ -116,17 +117,7 @@ rotas.post('/:id/cancelar', async (req, res, next) => {
     }
 
     if (Status !== 'Aberto' && almoxarifado) {
-      await conexao.query(
-        `UPDATE Estoque e
-         JOIN ItemPedido i ON i.fk_Produto_Codigo = e.fk_Produto_Codigo
-         JOIN Produto p ON p.Codigo = i.fk_Produto_Codigo
-         JOIN TipoDeProduto t ON t.IdTipoProduto = p.fk_TipoDeProduto_IdTipoProduto
-         SET e.Saldo = e.Saldo + i.Quantidade
-         WHERE i.fk_Pedido_NumeroPedido = ?
-           AND e.fk_Almoxarifado_IdAlmoxarifado = ?
-           AND t.Nome = 'Material'`,
-        [req.params.id, almoxarifado],
-      );
+      await devolverReserva(conexao, req.params.id, almoxarifado);
     }
 
     await conexao.query(
