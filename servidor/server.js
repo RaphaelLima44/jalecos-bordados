@@ -7,15 +7,16 @@
 require('dotenv').config();
 const express = require('express');
 const pool = require('./src/database/connections');
+
 // Cada tela tem o seu arquivo de rotas (de quem cuida dela)
-const pedidosRoutes = require('./src/routes/PedidosRoutes');      // pedidos: listar, buscar, criar, editar, excluir
-const pedidosJanelasRoutes = require('./src/routes/pedidos');     // pedidos: adicionar item e cancelar
+const pedidosRoutes = require('./src/routes/PedidosRoutes');           // pedidos: listar, buscar, criar, editar, excluir
+const pedidosJanelasRoutes = require('./src/routes/pedidos');          // pedidos: adicionar item e cancelar
 const ordemServicoRoutes = require('./src/routes/OrdemServicoRoutes'); // ordem de serviço do pedido
-const produtosRoutes = require('./src/routes/produtos');          // produtos
-const rotasClientes = require('./src/routes/clientes');
+const produtosRoutes = require('./src/routes/produtos');               // produtos
+const rotasClientes = require('./src/routes/clientes');                // clientes
+
 const app = express();
 
-app.use('/clientes', rotasClientes);
 // CORS: deixa o React (outra porta/domínio) chamar a API
 app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -42,6 +43,7 @@ app.get('/', (req, res) => {
 // Rotas de cada tela (uma linha por arquivo de rotas).
 // Dois arquivos em /pedidos convivem: o Express tenta o primeiro e, se nenhuma
 // rota dele servir, passa para o segundo. Por isso os caminhos não podem se repetir.
+app.use('/clientes', rotasClientes);
 app.use('/pedidos', pedidosJanelasRoutes);
 app.use('/pedidos', pedidosRoutes);
 app.use('/pedidos/:id/ordem-servico', ordemServicoRoutes);
