@@ -1,4 +1,3 @@
-// Repositório de pagamentos do pedido (RF-42, RF-44, RF-45)
 const pool = require('../database/connections');
 const { devolverReserva } = require('./PedidoRepository');
 

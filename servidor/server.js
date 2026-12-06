@@ -3,7 +3,7 @@
 // Ordem: requires → app → middlewares → rotas → 404 e erros → iniciar
 // =========================================================================
 
-// dotenv faz o Node ler o arquivo .env
+
 require('dotenv').config();
 const express = require('express');
 const pool = require('./src/database/connections');

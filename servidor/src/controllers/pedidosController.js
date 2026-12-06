@@ -1,4 +1,3 @@
-// Controller de pedidos: Pega → Valida (400) → Confere a regra (404/409) → Chama o repositório → Responde
 const repo = require('../repositories/PedidoRepository');
 const { idValido, dataValidaOuVazia, hoje, textoOuVazio, vazioParaNulo } = require('./validacoes');
 
@@ -52,12 +51,12 @@ async function cabecalhoOuResposta(req, res) {
   return cabecalho;
 }
 
-// ---------- GET /pedidos ----------
+//  GET /pedidos 
 async function listarPedidos(req, res) {
   return res.json(await repo.listarPedidos());
 }
 
-// ---------- GET /pedidos/:id ----------
+//  GET /pedidos/:id 
 async function buscarPedido(req, res) {
   const id = idValido(req.params.id);
   if (!id) return res.status(400).json({ erro: 'ID inválido.' });
@@ -67,14 +66,14 @@ async function buscarPedido(req, res) {
   return res.json(pedido);
 }
 
-// ---------- GET /pedidos/:id/disponibilidade (RF-53, RF-54) ----------
+// GET /pedidos/:id/disponibilidade (RF-53, RF-54) 
 async function disponibilidade(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
   return res.json(await repo.disponibilidadeDoPedido(cabecalho.id));
 }
 
-// ---------- POST /pedidos (pop-up "Novo pedido": nasce EM ABERTO) ----------
+// POST /pedidos (pop-up "Novo pedido": nasce EM ABERTO)
 async function inserirPedido(req, res) {
   const problema = problemaNoCabecalho(req.body);
   if (problema) return res.status(400).json({ erro: problema });
@@ -88,7 +87,7 @@ async function inserirPedido(req, res) {
   return res.status(201).json(await repo.buscarPedido(id));   // 201 = criado
 }
 
-// ---------- PUT /pedidos/:id (só em aberto, RF-41) ----------
+// PUT /pedidos/:id (só em aberto, RF-41)
 async function atualizarPedido(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
@@ -103,7 +102,7 @@ async function atualizarPedido(req, res) {
   return res.json(await repo.buscarPedido(cabecalho.id));
 }
 
-// ---------- PATCH /pedidos/:id → { "situacao": "Pronto" } ----------
+// PATCH /pedidos/:id → { "situacao": "Pronto" } 
 async function atualizarSituacao(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
@@ -120,7 +119,7 @@ async function atualizarSituacao(req, res) {
   return res.json(await repo.buscarPedido(cabecalho.id));
 }
 
-// ---------- DELETE /pedidos/:id (só em aberto; fechado se cancela) ----------
+// DELETE /pedidos/:id (só em aberto; fechado se cancela) 
 async function excluirPedido(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
@@ -132,7 +131,7 @@ async function excluirPedido(req, res) {
   return res.status(204).send();   // 204 = deu certo, sem corpo
 }
 
-// ---------- DELETE /pedidos/:id/itens/:idItem (só em aberto) ----------
+//DELETE /pedidos/:id/itens/:idItem (só em aberto) 
 async function removerItem(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
@@ -149,7 +148,7 @@ async function removerItem(req, res) {
   return res.json(await repo.buscarPedido(cabecalho.id));
 }
 
-// ---------- POST /pedidos/:id/fechar → { "almoxarifadoId": 2 } (RF-15) ----------
+//  POST /pedidos/:id/fechar → { "almoxarifadoId": 2 } (RF-15) 
 async function fecharPedido(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
@@ -179,7 +178,7 @@ async function fecharPedido(req, res) {
   return res.json(await repo.buscarPedido(cabecalho.id));
 }
 
-// ---------- POST /pedidos/:id/producao (RF-43) ----------
+//  POST /pedidos/:id/producao (RF-43)
 async function enviarParaProducao(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
@@ -199,7 +198,7 @@ async function enviarParaProducao(req, res) {
   return res.json(await repo.buscarPedido(cabecalho.id));
 }
 
-// ---------- PATCH /pedidos/:id/nota-fiscal → { "numero": "123" } (RF-48) ----------
+//  PATCH /pedidos/:id/nota-fiscal → { "numero": "123" } (RF-48) 
 async function registrarNotaFiscal(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
@@ -214,7 +213,7 @@ async function registrarNotaFiscal(req, res) {
   return res.json(await repo.buscarPedido(cabecalho.id));
 }
 
-// ---------- POST /pedidos/:id/postagem (RF-49) ----------
+//  POST /pedidos/:id/postagem (RF-49) 
 async function registrarPostagem(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;
@@ -240,7 +239,7 @@ async function registrarPostagem(req, res) {
   return res.json(await repo.buscarPedido(cabecalho.id));
 }
 
-// ---------- PATCH /pedidos/:id/comunicado (RF-55, RF-56) ----------
+//PATCH /pedidos/:id/comunicado (RF-55, RF-56) 
 async function registrarComunicacao(req, res) {
   const cabecalho = await cabecalhoOuResposta(req, res);
   if (!cabecalho) return;

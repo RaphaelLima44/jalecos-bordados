@@ -1,4 +1,3 @@
-// Repositório da ordem de serviço do pedido e das suas tarefas (RF-27, RF-28, RF-29)
 const pool = require('../database/connections');
 
 async function buscarOrdem(idPedido) {

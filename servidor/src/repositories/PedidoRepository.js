@@ -1,5 +1,5 @@
 // Repositório de pedidos: o ÚNICO lugar com SQL de pedidos.
-// Todo valor vai num ? (consulta parametrizada → sem SQL Injection).
+// Todo valor vai num ?.
 const pool = require('../database/connections');
 
 /* ------------------------------------------------------------------
