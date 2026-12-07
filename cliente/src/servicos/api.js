@@ -38,8 +38,8 @@ const AREAS_COM_SERVIDOR = ['pedidos', 'produtos'];
 // O contrário: áreas que AINDA NÃO têm nenhuma rota no servidor. Estas usam
 // os dados de exemplo mesmo com a chave desligada, senão a tela só abre com
 // erro. Quando o backend da área subir, tire o nome dela daqui.
-//   proprietaria → área da proprietária (visão geral, tabelas de preço, filiais)
-const AREAS_SEM_SERVIDOR = ['proprietaria'];
+// (Vazia: a área da proprietária ganhou rotas no servidor.)
+const AREAS_SEM_SERVIDOR = [];
 
 /** true = devolve os dados de exemplo; false = chama o servidor. */
 function comExemplos(area) {
@@ -52,9 +52,13 @@ function comExemplos(area) {
 //   VITE_API_URL=http://localhost:3000
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
+// credentials: 'include' manda junto o cookie da sessão de login. Sem ele o
+// navegador não manda cookie para outra porta (5173 → 3000) e toda rota
+// protegida responde 401, mesmo com a pessoa logada.
+
 /** Faz um GET e devolve o JSON. Erro vira exceção, para a tela poder avisar. */
 async function buscar(caminho) {
-  const resposta = await fetch(`${BASE}${caminho}`);
+  const resposta = await fetch(`${BASE}${caminho}`, { credentials: 'include' });
 
   if (!resposta.ok) {
     const corpo = await resposta.json().catch(() => ({}));
@@ -70,6 +74,7 @@ async function buscar(caminho) {
 async function enviar(caminho, corpo, metodo = 'POST') {
   const resposta = await fetch(`${BASE}${caminho}`, {
     method: metodo,
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
   });
@@ -192,6 +197,29 @@ function guardarNaLista(lista, registro) {
 }
 
 /** Como o backend fará: regra nova ganha id ao ser gravada. */
+/**
+ * Faz no modo de exemplo o que o backend faz com ?de=AAAA-MM&ate=AAAA-MM:
+ * guarda só os meses do intervalo (os dois inclusos) e soma as peças do
+ * período em "valor". Mês sem dado simplesmente não vem.
+ */
+function recortarVisaoGeralDeExemplo({ de, ate }) {
+  const dados = copia(exemplos.visaoGeral);
+  const faturamento = dados.faturamentoPorUnidade;
+  // 'AAAA-MM' compara certo como texto: '2026-03' < '2026-11'.
+  const dentro = faturamento.mesesChave.map((chave) => chave >= de && chave <= ate);
+  const recortar = (lista) => lista.filter((_, i) => dentro[i]);
+  const somar = (itens) =>
+    itens.map(({ nome, valores }) => ({ nome, valor: recortar(valores).reduce((a, b) => a + b, 0) }));
+
+  faturamento.meses = recortar(faturamento.meses);
+  faturamento.mesesPorExtenso = recortar(faturamento.mesesPorExtenso);
+  faturamento.mesesChave = recortar(faturamento.mesesChave);
+  faturamento.unidades = faturamento.unidades.map((u) => ({ ...u, valores: recortar(u.valores) }));
+  dados.pecasPorMaquina = somar(dados.pecasPorMaquina);
+  dados.pecasPorProfissional = somar(dados.pecasPorProfissional);
+  return dados;
+}
+
 function guardarTabelaDeExemplo(tabela) {
   const todasAsRegras = exemplos.tabelasPreco.flatMap((t) => t.regras);
   let proximoId = Math.max(0, ...todasAsRegras.map((r) => r.id ?? 0)) + 1;
@@ -342,10 +370,12 @@ export const api = {
   // --- Área da proprietária (super admin) -----------------------------------
   // O backend precisa recusar estas rotas (403) para quem não é a
   // proprietária: esconder o item do menu não protege nada sozinho (RF-02).
-  visaoGeralProprietaria: () =>
+  // periodo: { de: 'AAAA-MM', ate: 'AAAA-MM' }, os dois meses inclusos. Vale
+  // só para os gráficos; os quatro indicadores são sempre do último mês.
+  visaoGeralProprietaria: (periodo) =>
     comExemplos('proprietaria')
-      ? daExemplos(copia(exemplos.visaoGeral))
-      : buscar('/proprietaria/visao-geral'),
+      ? daExemplos(recortarVisaoGeralDeExemplo(periodo))
+      : buscar(`/proprietaria/visao-geral?de=${periodo.de}&ate=${periodo.ate}`),
 
   listarTabelasPreco: () =>
     comExemplos('proprietaria')
@@ -387,8 +417,27 @@ export const api = {
         : enviar(`/proprietaria/unidades/${idUnidade}/almoxarifados`, almoxarifado),
 
   // --- Acesso -------------------------------------------------------------
-  entrar: (login, senha, unidade) =>
+  // O servidor guarda a sessão num cookie httpOnly: o front nunca vê nem
+  // guarda token nenhum. Ele só pergunta "quem sou eu?" (eu).
+
+  /** As unidades do seletor da tela de entrar. Única rota sem login. */
+  unidadesDoLogin: () =>
     USAR_DADOS_DE_EXEMPLO
-      ? daExemplos({ nome: 'Usuário', papel: 'Administrador', unidade })
-      : enviar('/entrar', { login, senha, unidade }),
+      ? daExemplos([{ id: 1, nome: 'Fábrica' }, { id: 2, nome: 'Loja 02' }, { id: 3, nome: 'Loja 28' }])
+      : buscar('/entrar/unidades'),
+
+  /** Entra. idUnidade é o id (número) de uma das unidadesDoLogin. */
+  entrar: (login, senha, idUnidade) =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos({ id: 1, login, nome: 'Usuário', admin: true, permissoes: [], unidade: { id: idUnidade, nome: '' } })
+      : enviar('/entrar', { login, senha, idUnidade }),
+
+  /** Sai: encerra a sessão no servidor e apaga o cookie. */
+  sair: () => (USAR_DADOS_DE_EXEMPLO ? daExemplos(null) : enviar('/entrar/sair')),
+
+  /** Quem está logado: { id, login, nome, admin, permissoes, unidade }. 401 se ninguém. */
+  eu: () =>
+    USAR_DADOS_DE_EXEMPLO
+      ? daExemplos({ id: 1, login: 'exemplo', nome: 'Usuário', admin: true, permissoes: [], unidade: { id: 2, nome: 'Loja 02' } })
+      : buscar('/entrar/eu'),
 };

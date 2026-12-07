@@ -20,32 +20,43 @@ export const visaoGeral = {
     { chave: 'pecas', rotulo: 'Peças produzidas', valor: 1842, anterior: 1695, formato: 'numero', unidade: 'peças', melhorQuando: 'maior' },
   ],
 
-  // Faturamento mês a mês, uma série por unidade. Seis meses, do mais antigo
+  // Faturamento mês a mês, uma série por unidade: doze meses, do mais antigo
   // ao mais recente. A soma de novembro bate com o indicador de faturamento.
+  // A tela escolhe o período e o backend recebe ?de=AAAA-MM&ate=AAAA-MM,
+  // devolvendo só os meses desse intervalo (no modo de exemplo, quem recorta
+  // é o api.js, usando mesesChave).
   faturamentoPorUnidade: {
-    meses: ['jun', 'jul', 'ago', 'set', 'out', 'nov'],
-    mesesPorExtenso: ['junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro'],
+    mesesChave: [
+      '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05',
+      '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11',
+    ],
+    meses: ['dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'],
+    mesesPorExtenso: [
+      'dezembro de 2025', 'janeiro', 'fevereiro', 'março', 'abril', 'maio',
+      'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro',
+    ],
     unidades: [
-      { unidade: 'Loja 02', valores: [48200, 51900, 46300, 55100, 58700, 61200] },
-      { unidade: 'Loja 28', valores: [31800, 29500, 33700, 35200, 34100, 38900] },
-      { unidade: 'Fábrica', valores: [72400, 68100, 80500, 77300, 91600, 96800] },
+      { unidade: 'Loja 02', valores: [52300, 39800, 41200, 44600, 45900, 47100, 48200, 51900, 46300, 55100, 58700, 61200] },
+      { unidade: 'Loja 28', valores: [36400, 26100, 27900, 30200, 29800, 31200, 31800, 29500, 33700, 35200, 34100, 38900] },
+      { unidade: 'Fábrica', valores: [88900, 58300, 61700, 66900, 70200, 71800, 72400, 68100, 80500, 77300, 91600, 96800] },
     ],
   },
 
-  // Peças bordadas em novembro por máquina (soma 1.426, que é o bordado
-  // dos dois profissionais abaixo).
+  // Peças mês a mês (os mesmos doze meses). O último valor é novembro: por
+  // máquina soma 1.426 (o bordado dos dois profissionais de bordado) e por
+  // profissional soma 1.842, igual ao indicador. O backend devolve já a soma
+  // do período, em "valor"; no modo de exemplo quem soma é o api.js.
   pecasPorMaquina: [
-    { nome: 'Máquina 3', valor: 455 },
-    { nome: 'Máquina 4', valor: 391 },
-    { nome: 'Máquina 1', valor: 312 },
-    { nome: 'Máquina 2', valor: 268 },
+    { nome: 'Máquina 3', valores: [402, 318, 344, 371, 380, 396, 410, 388, 421, 433, 447, 455] },
+    { nome: 'Máquina 4', valores: [355, 270, 291, 310, 322, 330, 341, 336, 360, 372, 380, 391] },
+    { nome: 'Máquina 1', valores: [298, 241, 250, 266, 271, 280, 288, 279, 295, 301, 306, 312] },
+    { nome: 'Máquina 2', valores: [231, 190, 204, 219, 226, 233, 240, 236, 249, 255, 262, 268] },
   ],
 
-  // Peças em novembro por profissional (soma 1.842, igual ao indicador).
   pecasPorProfissional: [
-    { nome: 'Profissional de bordado 2', valor: 738 },
-    { nome: 'Profissional de bordado 1', valor: 688 },
-    { nome: 'Costureira 1', valor: 416 },
+    { nome: 'Profissional de bordado 2', valores: [651, 512, 548, 590, 604, 627, 645, 628, 676, 698, 717, 738] },
+    { nome: 'Profissional de bordado 1', valores: [635, 507, 541, 576, 595, 612, 634, 610, 649, 663, 678, 688] },
+    { nome: 'Costureira 1', valores: [372, 301, 318, 341, 350, 361, 370, 358, 385, 396, 405, 416] },
   ],
 };
 

@@ -105,10 +105,13 @@ CREATE TABLE Usuarios (
     IdUsuario INT AUTO_INCREMENT PRIMARY KEY,
     Login VARCHAR(50)  NOT NULL UNIQUE,
     Senha VARCHAR(255) NOT NULL,  -- armazenar apenas o hash (bcrypt/argon2)
-    Admin  BOOLEAN NOT NULL DEFAULT FALSE,
+    Admin  BOOLEAN NOT NULL DEFAULT FALSE,  -- a proprietária (super admin); só ela tem. Ver migração 001
     fk_Funcionarios_Matricula INT NOT NULL UNIQUE,
+    -- RESTRICT (era CASCADE): funcionário é inativado, nunca apagado (RF-70).
+    -- Nome igual ao que a migração 001 cria, para os dois caminhos baterem.
+    CONSTRAINT Usuarios_ibfk_Funcionarios
     FOREIGN KEY (fk_Funcionarios_Matricula) REFERENCES Funcionarios (Matricula)
-    ON DELETE CASCADE
+    ON DELETE RESTRICT
 );
 
 /*  Produtos e estoque  */
@@ -363,3 +366,164 @@ ALTER TABLE Pedido
     ADD fk_Almoxarifado_IdAlmoxarifado INT,
     ADD FOREIGN KEY (fk_Almoxarifado_IdAlmoxarifado)
         REFERENCES Almoxarifado (IdAlmoxarifado) ON DELETE RESTRICT;
+
+/* ============================================================
+   Migração 001: unidades, controle de acesso e tabelas de preço
+   O mesmo que migracoes/001-unidades-acesso-precos.sql faz num
+   banco que já existe. Mudou um, mude o outro.
+   ============================================================ */
+
+/* Unidades da empresa (RF-11, RF-12, RF-13, RF-69, RF-71 e o
+   faturamento por unidade do painel da proprietária)          */
+CREATE TABLE Unidade (
+    IdUnidade INT AUTO_INCREMENT PRIMARY KEY,
+    Nome VARCHAR(50) NOT NULL UNIQUE,
+    Tipo ENUM('Loja', 'Fábrica') NOT NULL,
+    Logradouro VARCHAR(100),
+    Numero VARCHAR(10),
+    Complemento VARCHAR(50),
+    Bairro VARCHAR(50),
+    CEP CHAR(8),                          -- somente dígitos
+    Telefone VARCHAR(15),
+    Ativa BOOLEAN NOT NULL DEFAULT TRUE,  -- unidade fechada fica inativa, nunca é apagada
+    fk_Municipios_IdMunicipio INT,
+    FOREIGN KEY (fk_Municipios_IdMunicipio) REFERENCES Municipios (IdMunicipio)
+    ON DELETE RESTRICT
+);
+
+INSERT INTO Unidade (Nome, Tipo) VALUES
+    ('Loja 02', 'Loja'),
+    ('Loja 28', 'Loja'),
+    ('Fábrica', 'Fábrica');
+
+-- A unidade é opcional nas três tabelas porque os registros antigos não têm
+-- como dizer a qual unidade pertencem. Registro novo: o backend preenche.
+ALTER TABLE Almoxarifado
+    ADD fk_Unidade_IdUnidade INT,
+    ADD CONSTRAINT Almoxarifado_ibfk_Unidade FOREIGN KEY (fk_Unidade_IdUnidade)
+        REFERENCES Unidade (IdUnidade) ON DELETE RESTRICT;
+
+ALTER TABLE Pedido
+    ADD fk_Unidade_IdUnidade INT,          -- unidade que vendeu (RF-71)
+    ADD CONSTRAINT Pedido_ibfk_Unidade FOREIGN KEY (fk_Unidade_IdUnidade)
+        REFERENCES Unidade (IdUnidade) ON DELETE RESTRICT;
+
+ALTER TABLE Funcionarios
+    ADD fk_Unidade_IdUnidade INT,          -- onde a pessoa trabalha (RF-69)
+    ADD CONSTRAINT Funcionarios_ibfk_Unidade FOREIGN KEY (fk_Unidade_IdUnidade)
+        REFERENCES Unidade (IdUnidade) ON DELETE RESTRICT;
+
+/* Inativar em vez de apagar (RF-70): perde o acesso, mantém o histórico */
+ALTER TABLE Funcionarios
+    ADD Ativo BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE Usuarios
+    ADD Ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD UltimoAcesso DATETIME;
+
+/* Permissões concedidas uma a uma (RF-67). Usuarios.Admin é só a
+   proprietária; o resto do acesso vem daqui. Chave = a mesma de
+   cliente/src/dados/funcionarios.js                           */
+CREATE TABLE Permissao (
+    IdPermissao INT AUTO_INCREMENT PRIMARY KEY,
+    Chave VARCHAR(50) NOT NULL UNIQUE,
+    Nome VARCHAR(100) NOT NULL,
+    Descricao VARCHAR(255)
+);
+
+CREATE TABLE ConcessaoPermissao (
+    fk_Usuarios_IdUsuario INT NOT NULL,
+    fk_Permissao_IdPermissao INT NOT NULL,
+    DataConcessao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fk_Usuarios_IdUsuario_Concedente INT,  -- quem concedeu
+    PRIMARY KEY (fk_Usuarios_IdUsuario, fk_Permissao_IdPermissao),
+    FOREIGN KEY (fk_Usuarios_IdUsuario) REFERENCES Usuarios (IdUsuario)
+    ON DELETE CASCADE,
+    FOREIGN KEY (fk_Permissao_IdPermissao) REFERENCES Permissao (IdPermissao)
+    ON DELETE RESTRICT,
+    FOREIGN KEY (fk_Usuarios_IdUsuario_Concedente) REFERENCES Usuarios (IdUsuario)
+    ON DELETE SET NULL
+);
+
+INSERT INTO Permissao (Chave, Nome, Descricao) VALUES
+    ('cadastrar_funcionario', 'Cadastrar e alterar funcionários', 'Dá acesso à tela de funcionários.'),
+    ('tabela_preco', 'Mexer na tabela de preço', 'Criar e alterar os preços de atacado e varejo.'),
+    ('ajuste_estoque', 'Fazer ajuste manual de saldo', 'Corrigir o estoque sem passar por um pedido. Exige justificativa.'),
+    ('estornar_pagamento', 'Estornar pagamento', 'Devolver as peças ao estoque e reabrir o pedido.'),
+    ('cadastrar_produto', 'Cadastrar produtos e unidades', 'Criar produtos, tipos de produto, unidades e almoxarifados.'),
+    ('relatorios', 'Ver relatórios e indicadores', 'Abrir os painéis de venda, produtividade e estoque.');
+
+/* Regras de desconto por quantidade da tabela de preço.
+   "A partir de QuantidadeMinima unidades, desconta Valor (por cento ou
+   reais) no total da linha." Campos iguais a cliente/src/servicos/regras.js
+   (minimo, tipo, valor); TipoDesconto em minúsculas porque é o texto que
+   regras.js compara. Vale a regra de MAIOR QuantidadeMinima que servir.  */
+CREATE TABLE RegraDesconto (
+    IdRegra INT AUTO_INCREMENT PRIMARY KEY,
+    QuantidadeMinima INT NOT NULL,
+    TipoDesconto ENUM('percentual', 'reais') NOT NULL,
+    Valor DECIMAL(10,2) NOT NULL,
+    fk_TabelaDePreco_IdTabela INT NOT NULL,
+    UNIQUE (fk_TabelaDePreco_IdTabela, QuantidadeMinima),  -- duas na mesma faixa deixariam indefinido qual vale
+    CHECK (TipoDesconto IN ('percentual', 'reais')),       -- recusa tipo inválido mesmo com sql_mode não estrito
+    CHECK (QuantidadeMinima >= 1),
+    CHECK (Valor > 0),
+    CHECK (TipoDesconto <> 'percentual' OR Valor <= 100),
+    FOREIGN KEY (fk_TabelaDePreco_IdTabela) REFERENCES TabelaDePreco (IdTabela)
+    ON DELETE CASCADE
+);
+
+-- Desconto congelado na linha do pedido. ValorTotal = total JÁ com desconto.
+ALTER TABLE ItemPedido
+    ADD ValorDesconto DECIMAL(10,2) NOT NULL DEFAULT 0,  -- em reais, da linha inteira
+    ADD fk_RegraDesconto_IdRegra INT,                    -- regra usada (NULL se apagada depois)
+    ADD CONSTRAINT ItemPedido_ibfk_RegraDesconto FOREIGN KEY (fk_RegraDesconto_IdRegra)
+        REFERENCES RegraDesconto (IdRegra) ON DELETE SET NULL,
+    ADD CONSTRAINT ItemPedido_chk_ValorDesconto
+        CHECK (ValorDesconto >= 0 AND ValorDesconto <= Quantidade * PrecoUnitario);
+
+/* Tipo, vigência e situação da tabela de preço.
+   InicioVigencia NULL = tabela anterior à migração 001, início não
+   registrado. FimVigencia NULL = sem data para acabar.         */
+ALTER TABLE TabelaDePreco
+    ADD Tipo ENUM('Varejo', 'Atacado', 'Promocional'),
+    ADD InicioVigencia DATE,
+    ADD FimVigencia DATE,
+    ADD Situacao ENUM('Ativa', 'Encerrada') NOT NULL DEFAULT 'Ativa',
+    ADD CONSTRAINT TabelaDePreco_chk_Vigencia
+        CHECK (FimVigencia IS NULL OR InicioVigencia IS NULL OR FimVigencia >= InicioVigencia);
+
+/* ============================================================
+   Migração 002: o banco aceita o que as telas mandam, e a sessão
+   O mesmo que migracoes/002-contrato-telas-sessao.sql faz num
+   banco que já existe. Mudou um, mude o outro.
+   ============================================================ */
+
+-- A tela de filiais tem unidades do tipo Site.
+ALTER TABLE Unidade
+    MODIFY Tipo ENUM('Loja', 'Fábrica', 'Site') NOT NULL;
+
+/* Tipo do almoxarifado (RF-11). Proprio CONTINUA: o código de estoque
+   lê ela. Quem grava, grava as duas: Proprio = TRUE para 'Próprio' e
+   'De filial', FALSE para 'Externo'.                           */
+ALTER TABLE Almoxarifado
+    ADD Tipo ENUM('Próprio', 'Externo', 'De filial') NOT NULL DEFAULT 'Próprio';
+
+-- A tela manda 'Inativa', não 'Encerrada'.
+ALTER TABLE TabelaDePreco
+    MODIFY Situacao ENUM('Ativa', 'Inativa') NOT NULL DEFAULT 'Ativa';
+
+/* Sessão de login (RF-01, RF-70, RF-71). O cookie leva um token
+   aleatório; aqui fica só o SHA-256 dele. A unidade escolhida no
+   login (RF-71) é da sessão, não do usuário.                   */
+CREATE TABLE Sessao (
+    IdSessao INT AUTO_INCREMENT PRIMARY KEY,
+    TokenHash CHAR(64) NOT NULL UNIQUE,
+    CriadaEm DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ExpiraEm DATETIME NOT NULL,
+    fk_Usuarios_IdUsuario INT NOT NULL,
+    fk_Unidade_IdUnidade INT NOT NULL,
+    INDEX (ExpiraEm),
+    FOREIGN KEY (fk_Usuarios_IdUsuario) REFERENCES Usuarios (IdUsuario) ON DELETE CASCADE,
+    FOREIGN KEY (fk_Unidade_IdUnidade) REFERENCES Unidade (IdUnidade) ON DELETE RESTRICT
+);

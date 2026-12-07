@@ -13,7 +13,7 @@
 // Parece volta desnecessária, mas é o que permite validar, limpar e
 // preencher o formulário por código depois.
 // ---------------------------------------------------------------------------
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import Icone from '../componentes/Icone.jsx';
@@ -26,10 +26,31 @@ export default function Entrar() {
 
   const [login, setLogin] = useState('');
   const [senha, setSenha] = useState('');
-  const [unidade, setUnidade] = useState('Loja 02');
+  // O id da unidade escolhida (texto, como todo valor de <select>).
+  const [unidade, setUnidade] = useState('');
+  const [unidades, setUnidades] = useState([]);
+  const [erroUnidades, setErroUnidades] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [entrando, setEntrando] = useState(false);
   const [erro, setErro] = useState('');
+
+  // As unidades vêm do servidor (só as ativas), uma vez, quando a tela abre.
+  useEffect(() => {
+    let ativo = true;
+    api
+      .unidadesDoLogin()
+      .then((lista) => {
+        if (!ativo) return;
+        setUnidades(lista);
+        if (lista.length > 0) setUnidade(String(lista[0].id));
+      })
+      .catch(() => {
+        if (ativo) setErroUnidades('Não consegui carregar as unidades. Recarregue a página.');
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   async function aoEnviar(evento) {
     // Sem isto o navegador recarrega a página inteira ao enviar o formulário,
@@ -40,11 +61,16 @@ export default function Entrar() {
     setEntrando(true);
 
     try {
-      await api.entrar(login, senha, unidade);
+      await api.entrar(login, senha, Number(unidade));
       navegar('/'); // deu certo: vai para o painel
-    } catch {
+    } catch (falha) {
       // Mensagem escrita como frase, não como código de erro (RNF-08).
-      setErro('Não consegui entrar. Confira o login e a senha e tente de novo.');
+      // 400 traz a frase do servidor ("Escolha a unidade..."); o resto, a nossa.
+      setErro(
+        falha.status === 400 && falha.message
+          ? falha.message
+          : 'Não consegui entrar. Confira o login e a senha e tente de novo.',
+      );
     } finally {
       setEntrando(false);
     }
@@ -124,10 +150,18 @@ export default function Entrar() {
                 value={unidade}
                 onChange={(evento) => setUnidade(evento.target.value)}
               >
-                <option>Loja 02</option>
-                <option>Loja 28</option>
-                <option>Fábrica</option>
+                {unidades.length === 0 && <option value="">Carregando...</option>}
+                {unidades.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.nome}
+                  </option>
+                ))}
               </select>
+              {erroUnidades && (
+                <p className="entrar__erro" role="alert">
+                  {erroUnidades}
+                </p>
+              )}
             </div>
 
             {/* Só aparece quando existe erro. */}
@@ -137,7 +171,7 @@ export default function Entrar() {
               </p>
             )}
 
-            <button type="submit" className="botao botao--primario" disabled={entrando}>
+            <button type="submit" className="botao botao--primario" disabled={entrando || !unidade}>
               {entrando ? 'Entrando...' : 'Entrar'}
             </button>
 

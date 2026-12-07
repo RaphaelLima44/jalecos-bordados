@@ -14,14 +14,35 @@ const pedidosJanelasRoutes = require('./src/routes/pedidos');          // pedido
 const ordemServicoRoutes = require('./src/routes/OrdemServicoRoutes'); // ordem de serviço do pedido
 const produtosRoutes = require('./src/routes/produtos');               // produtos
 const rotasClientes = require('./src/routes/clientes');                // clientes
+const entrarRoutes = require('./src/routes/entrar');                   // login, sessão e unidades da tela de entrar
+const painelRoutes = require('./src/routes/painel');                   // painel inicial
+const proprietariaRoutes = require('./src/routes/proprietaria');       // área da proprietária (super admin)
+const { prepararHashDescartavel } = require('./src/servicos/senhas');
 
 const app = express();
 
-// CORS: deixa o React (outra porta/domínio) chamar a API
+// CORS: deixa o React (outra porta/domínio) chamar a API.
+//
+// Não pode ser '*': o login usa cookie, e navegador nenhum manda cookie para
+// uma API que responde '*'. Com '*' toda rota protegida daria 401 mesmo com a
+// pessoa logada. Então a resposta repete a origem de quem chamou, SE ela
+// estiver na lista ORIGENS_PERMITIDAS do .env (separada por vírgula), e
+// avisa que aceita credenciais (o cookie).
+// Vary: Origin avisa caches no caminho que a resposta muda conforme a origem.
+const ORIGENS_PERMITIDAS = (process.env.ORIGENS_PERMITIDAS || 'http://localhost:5173')
+    .split(',')
+    .map((origem) => origem.trim())
+    .filter(Boolean);
+
 app.use((req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    const origem = req.headers.origin;
+    res.setHeader('Vary', 'Origin');
+    if (origem && ORIGENS_PERMITIDAS.includes(origem)) {
+        res.setHeader('Access-Control-Allow-Origin', origem);
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    }
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
 });
@@ -43,6 +64,9 @@ app.get('/', (req, res) => {
 // Rotas de cada tela (uma linha por arquivo de rotas).
 // Dois arquivos em /pedidos convivem: o Express tenta o primeiro e, se nenhuma
 // rota dele servir, passa para o segundo. Por isso os caminhos não podem se repetir.
+app.use('/entrar', entrarRoutes);
+app.use('/painel', painelRoutes);
+app.use('/proprietaria', proprietariaRoutes);
 app.use('/clientes', rotasClientes);
 app.use('/pedidos', pedidosJanelasRoutes);
 app.use('/pedidos', pedidosRoutes);
@@ -80,6 +104,9 @@ app.use((err, req, res, next) => {
 // Liga o servidor só se o banco responder
 async function iniciar() {
     await pool.query('SELECT 1');
+    // Hash descartável do login (contra ataque de tempo): gerado aqui, uma vez,
+    // para a primeira tentativa de login não pagar esse tempo a mais.
+    prepararHashDescartavel();
     const PORT = Number(process.env.PORT || 3000);
     app.listen(PORT, () => {
         console.log(`API em http://localhost:${PORT}`);

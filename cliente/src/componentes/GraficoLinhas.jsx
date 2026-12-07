@@ -1,6 +1,6 @@
 // Gráfico de linhas em SVG escrito à mão: uma linha por série, meses no eixo X.
 //
-// Por que sem biblioteca: são três séries e seis pontos. Uma biblioteca de
+// Por que sem biblioteca: são três séries e no máximo doze pontos. Uma biblioteca de
 // gráficos pesaria mais que a tela inteira, e o desenho abaixo cabe em
 // algumas dezenas de linhas que dá para ler de cima a baixo.
 //
@@ -60,6 +60,11 @@ function DesenhoLinhas({ rotulosX, rotulosXExtenso, series, formatarValor, forma
   const x = (i) => margem.esquerda + (quantos > 1 ? i * espaco : larguraUtil / 2);
   const y = (valor) => margem.topo + alturaUtil - (valor / topo) * alturaUtil;
 
+  // Doze meses no celular não cabem lado a lado: mostra um sim, um não (ou
+  // menos), contando a partir do último mês, que sempre aparece. A letra não
+  // diminui (RNF-01); o mês escondido continua na dica e na tabela.
+  const salto = Math.max(1, Math.ceil(48 / espaco));
+
   const rotulosFinais = afastarRotulos(
     series.map((serie) => ({ nome: serie.nome, y: y(serie.valores[quantos - 1]) + 5 })),
     20,
@@ -107,7 +112,7 @@ function DesenhoLinhas({ rotulosX, rotulosXExtenso, series, formatarValor, forma
             </g>
           ))}
 
-          {rotulosX.map((rotulo, i) => (
+          {rotulosX.map((rotulo, i) => (quantos - 1 - i) % salto === 0 && (
             <text
               key={rotulo}
               x={x(i)}

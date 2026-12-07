@@ -114,11 +114,11 @@ INSERT INTO Produto (Codigo, SKU, Nome, Descricao, Modelo, Cor, Tamanho, Tecido,
   (12, 'JAL-GAB-BR-GG', 'Jaleco gabardine branco', 'Manga longa, 3 bolsos', 'Jaleco clássico', 'Branco', 'GG', 'Gabardine', 'Fora de linha', 5, 'Depósito', FALSE, 1);
 
 /* ---------- Almoxarifados e estoque ---------- */
-INSERT INTO Almoxarifado (IdAlmoxarifado, Nome, Descricao, Proprio) VALUES
-  (1, 'Fábrica', 'Estoque da fábrica', TRUE),
-  (2, 'Loja 02', 'Estoque da loja 02', TRUE),
-  (3, 'Loja 28', 'Estoque da loja 28', TRUE),
-  (4, 'Costureira parceira', 'Peças em poder da costureira terceirizada', FALSE);
+INSERT INTO Almoxarifado (IdAlmoxarifado, Nome, Descricao, Proprio, Tipo) VALUES
+  (1, 'Fábrica', 'Estoque da fábrica', TRUE, 'Próprio'),
+  (2, 'Loja 02', 'Estoque da loja 02', TRUE, 'Próprio'),
+  (3, 'Loja 28', 'Estoque da loja 28', TRUE, 'Próprio'),
+  (4, 'Costureira parceira', 'Peças em poder da costureira terceirizada', FALSE, 'Externo');
 
 /* Saldo = livre para vender | Reservado = de pedidos Aprovado / Em produção / Pronto
    Serviços (3, 10, 11) não têm estoque (RF-09).

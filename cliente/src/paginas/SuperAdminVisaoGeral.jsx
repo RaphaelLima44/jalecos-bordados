@@ -18,6 +18,7 @@ import { useState, useEffect } from 'react';
 
 import Layout from '../componentes/Layout.jsx';
 import SuperAdminAbas from '../componentes/SuperAdminAbas.jsx';
+import Campo from '../componentes/Campo.jsx';
 import GraficoLinhas from '../componentes/GraficoLinhas.jsx';
 import GraficoBarras from '../componentes/GraficoBarras.jsx';
 import { api } from '../servicos/api.js';
@@ -30,6 +31,58 @@ const COR_DA_UNIDADE = {
   Fábrica: '#7C3AED',
 };
 const COR_UNICA = '#2F7FC9'; // gráfico de uma série só
+
+// --- Período dos gráficos ------------------------------------------------------
+// Os quatro cartões de cima são sempre do mês: só os gráficos mudam com isto.
+// Um período é { de, ate } no formato 'AAAA-MM', os dois meses inclusos.
+
+const ATALHOS = [3, 6, 12]; // "Últimos N meses"
+const MESES_NA_LISTA = 24; // quantos meses aparecem para escolher no personalizado
+const NOMES_DOS_MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+// Mês vira número (ano × 12 + mês) para dar para somar e subtrair meses.
+const paraNumero = (chave) => {
+  const [ano, mes] = chave.split('-').map(Number);
+  return ano * 12 + mes - 1;
+};
+const paraChave = (numero) =>
+  `${Math.floor(numero / 12)}-${String((numero % 12) + 1).padStart(2, '0')}`;
+const porExtenso = (chave) => {
+  const [ano, mes] = chave.split('-').map(Number);
+  return `${NOMES_DOS_MESES[mes - 1]} de ${ano}`;
+};
+
+// O mês corrente ainda não fechou: os gráficos vão até o mês passado.
+const hoje = new Date();
+const ULTIMO_MES = paraChave(hoje.getFullYear() * 12 + hoje.getMonth() - 1);
+
+function ultimosMeses(quantos) {
+  return { de: paraChave(paraNumero(ULTIMO_MES) - quantos + 1), ate: ULTIMO_MES };
+}
+
+// Do mais recente para o mais antigo: o que se escolhe mais fica no topo.
+const MESES_PARA_ESCOLHER = Array.from({ length: MESES_NA_LISTA }, (_, i) =>
+  paraChave(paraNumero(ULTIMO_MES) - i),
+);
+
+/**
+ * O pedaço de frase que diz o período: "nos últimos 6 meses",
+ * "em março de 2026", "de março a agosto de 2026" ou
+ * "de dezembro de 2025 a março de 2026".
+ */
+function descreverPeriodo(escolha, { de, ate }) {
+  if (escolha !== 'personalizado') return `nos últimos ${escolha} meses`;
+  if (de === ate) return `em ${porExtenso(de)}`;
+  const [anoDe] = de.split('-');
+  const [anoAte] = ate.split('-');
+  const inicio = anoDe === anoAte ? NOMES_DOS_MESES[Number(de.split('-')[1]) - 1] : porExtenso(de);
+  return `de ${inicio} a ${porExtenso(ate)}`;
+}
+
+const comMaiuscula = (texto) => texto[0].toUpperCase() + texto.slice(1);
 
 /** 50000 vira "R$ 50 mil", para o eixo do gráfico não ficar cheio de zeros. */
 function milReais(valor) {
@@ -75,15 +128,25 @@ function variacao(indicador, mesAnterior) {
 }
 
 export default function SuperAdminVisaoGeral() {
+  // escolha: 3, 6, 12 ou 'personalizado'. periodo: o que está nos gráficos.
+  const [escolha, setEscolha] = useState(6);
+  const [periodo, setPeriodo] = useState(() => ultimosMeses(6));
+  // No personalizado, "De" e "Até" mudam um de cada vez; enquanto o par não
+  // fizer sentido, os gráficos ficam no último período válido.
+  const [personalizado, setPersonalizado] = useState(() => ultimosMeses(6));
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
 
+  // Ao trocar o período, os gráficos antigos ficam na tela até os novos
+  // chegarem, em vez de a página piscar vazia.
   useEffect(() => {
     let cancelado = false;
+    setCarregando(true);
+    setErro('');
 
     api
-      .visaoGeralProprietaria()
+      .visaoGeralProprietaria(periodo)
       .then((resposta) => !cancelado && setDados(resposta))
       .catch((problema) => !cancelado && setErro(problema.message))
       .finally(() => !cancelado && setCarregando(false));
@@ -91,16 +154,36 @@ export default function SuperAdminVisaoGeral() {
     return () => {
       cancelado = true;
     };
-  }, []);
+  }, [periodo]);
+
+  function escolherAtalho(quantos) {
+    setEscolha(quantos);
+    setPeriodo(ultimosMeses(quantos));
+  }
+
+  function escolherPersonalizado() {
+    setEscolha('personalizado');
+    // Começa do que já está na tela, para nada mudar até a pessoa mexer.
+    setPersonalizado(periodo);
+  }
+
+  const personalizadoInvertido = personalizado.de > personalizado.ate;
+
+  function mudarPersonalizado(campo, valor) {
+    const novo = { ...personalizado, [campo]: valor };
+    setPersonalizado(novo);
+    if (novo.de <= novo.ate) setPeriodo(novo);
+  }
+
+  const textoPeriodo = descreverPeriodo(escolha, periodo);
+  const semMeses = dados && dados.faturamentoPorUnidade.meses.length === 0;
 
   return (
     <Layout>
-      <SuperAdminAbas
-        subtitulo={dados ? `Números de ${dados.mes}, comparados com ${dados.mesAnterior}` : undefined}
-      />
+      <SuperAdminAbas />
 
       {erro && <p className="entrar__erro" role="alert">{erro}</p>}
-      {carregando && <p className="texto-suave">Carregando os indicadores...</p>}
+      {carregando && !dados && <p className="texto-suave">Carregando os indicadores...</p>}
 
       {dados && (
         <>
@@ -130,44 +213,130 @@ export default function SuperAdminVisaoGeral() {
             })}
           </div>
 
-          {/* --- Faturamento mês a mês, uma linha por unidade --- */}
-          <GraficoLinhas
-            titulo="Faturamento por unidade"
-            subtitulo="Últimos seis meses"
-            rotulosX={dados.faturamentoPorUnidade.meses}
-            rotulosXExtenso={dados.faturamentoPorUnidade.mesesPorExtenso}
-            series={dados.faturamentoPorUnidade.unidades.map((item) => ({
-              nome: item.unidade,
-              cor: COR_DA_UNIDADE[item.unidade] ?? '#5A6472',
-              valores: item.valores,
-            }))}
-            formatarValor={dinheiro}
-            formatarEixo={milReais}
-          />
-
-          {/* --- Produção do mês --- */}
-          <div className="colunas">
-            <GraficoBarras
-              titulo="Peças por máquina"
-              subtitulo={`Bordadas em ${dados.mes}`}
-              itens={dados.pecasPorMaquina}
-              cor={COR_UNICA}
-              formatarValor={milhar}
-              rotuloColunaNome="Máquina"
-              rotuloColunaValor="Peças"
-              style={{ flex: '1 1 380px' }}
-            />
-            <GraficoBarras
-              titulo="Peças por profissional"
-              subtitulo={`Produzidas em ${dados.mes}`}
-              itens={dados.pecasPorProfissional}
-              cor={COR_UNICA}
-              formatarValor={milhar}
-              rotuloColunaNome="Profissional"
-              rotuloColunaValor="Peças"
-              style={{ flex: '1 1 380px' }}
-            />
+          {/* --- Escolha do período: uma linha só, acima de todos os gráficos --- */}
+          <div className="periodo">
+            <span id="periodo-rotulo" className="periodo__rotulo">
+              Período dos gráficos
+            </span>
+            <div className="escolha" role="group" aria-labelledby="periodo-rotulo">
+              {ATALHOS.map((quantos) => (
+                <button
+                  key={quantos}
+                  type="button"
+                  className="escolha__botao"
+                  aria-pressed={escolha === quantos}
+                  onClick={() => escolherAtalho(quantos)}
+                >
+                  {quantos} meses
+                </button>
+              ))}
+              <button
+                type="button"
+                className="escolha__botao"
+                aria-pressed={escolha === 'personalizado'}
+                onClick={escolherPersonalizado}
+              >
+                Personalizado
+              </button>
+            </div>
+            {carregando && (
+              <span className="texto-suave" role="status">
+                Atualizando...
+              </span>
+            )}
           </div>
+
+          {/* Lista de meses em vez de <input type="month">: este não funciona
+              no Firefox nem no Safari, e a lista não deixa escolher mês futuro. */}
+          {escolha === 'personalizado' && (
+            <div className="periodo__personalizado">
+              <div className="campos">
+                <Campo id="periodo-de" rotulo="De">
+                  <select
+                    id="periodo-de"
+                    className="selecao"
+                    value={personalizado.de}
+                    onChange={(evento) => mudarPersonalizado('de', evento.target.value)}
+                  >
+                    {MESES_PARA_ESCOLHER.map((chave) => (
+                      <option key={chave} value={chave}>
+                        {comMaiuscula(porExtenso(chave))}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+                <Campo id="periodo-ate" rotulo="Até">
+                  <select
+                    id="periodo-ate"
+                    className="selecao"
+                    value={personalizado.ate}
+                    onChange={(evento) => mudarPersonalizado('ate', evento.target.value)}
+                  >
+                    {MESES_PARA_ESCOLHER.map((chave) => (
+                      <option key={chave} value={chave}>
+                        {comMaiuscula(porExtenso(chave))}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+              </div>
+              {personalizadoInvertido && (
+                <p className="entrar__erro" role="alert">
+                  O mês do “De” vem depois do mês do “Até”. Troque um dos dois; enquanto
+                  isso, os gráficos continuam {descreverPeriodo('personalizado', periodo)}.
+                </p>
+              )}
+            </div>
+          )}
+
+          {semMeses ? (
+            <div className="aviso aviso--info">
+              <p className="aviso__texto">
+                Não há números registrados {textoPeriodo}. Escolha outro período.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* --- Faturamento mês a mês, uma linha por unidade --- */}
+              <GraficoLinhas
+                titulo="Faturamento por unidade"
+                subtitulo={comMaiuscula(textoPeriodo)}
+                rotulosX={dados.faturamentoPorUnidade.meses}
+                rotulosXExtenso={dados.faturamentoPorUnidade.mesesPorExtenso}
+                series={dados.faturamentoPorUnidade.unidades.map((item) => ({
+                  nome: item.unidade,
+                  cor: COR_DA_UNIDADE[item.unidade] ?? '#5A6472',
+                  valores: item.valores,
+                }))}
+                formatarValor={dinheiro}
+                formatarEixo={milReais}
+              />
+
+              {/* --- Produção no período --- */}
+              <div className="colunas">
+                <GraficoBarras
+                  titulo="Peças por máquina"
+                  subtitulo={`Bordadas ${textoPeriodo}`}
+                  itens={dados.pecasPorMaquina}
+                  cor={COR_UNICA}
+                  formatarValor={milhar}
+                  rotuloColunaNome="Máquina"
+                  rotuloColunaValor="Peças"
+                  style={{ flex: '1 1 380px' }}
+                />
+                <GraficoBarras
+                  titulo="Peças por profissional"
+                  subtitulo={`Produzidas ${textoPeriodo}`}
+                  itens={dados.pecasPorProfissional}
+                  cor={COR_UNICA}
+                  formatarValor={milhar}
+                  rotuloColunaNome="Profissional"
+                  rotuloColunaValor="Peças"
+                  style={{ flex: '1 1 380px' }}
+                />
+              </div>
+            </>
+          )}
         </>
       )}
     </Layout>
