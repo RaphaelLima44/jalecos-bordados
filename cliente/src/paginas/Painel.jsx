@@ -25,10 +25,25 @@ function dataDeHoje() {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+function saudacao() {
+  const hora = new Date().getHours();
+  if (hora >= 5 && hora < 12) return 'Bom dia';
+  if (hora >= 12 && hora < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
 export default function Painel() {
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [nome, setNome] = useState('');
+
+  useEffect(() => {
+    api
+      .eu()
+      .then((usuario) => setNome(usuario.nome.split(' ')[0]))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     api
@@ -40,7 +55,7 @@ export default function Painel() {
 
   return (
     <Layout>
-      <CabecalhoPagina titulo="Bom dia, Usuário" subtitulo={dataDeHoje()}>
+      <CabecalhoPagina titulo={nome ? `${saudacao()}, ${nome}` : saudacao()} subtitulo={dataDeHoje()}>
         <Link to="/pedidos/novo" className="botao botao--primario">
           <Icone nome="mais" espessura={2.5} />
           Novo pedido
