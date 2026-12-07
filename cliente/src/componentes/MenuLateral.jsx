@@ -21,7 +21,7 @@ const ITENS = [
   { rotulo: 'Estoque', destino: '/estoque', icone: 'estoque' },
   { rotulo: 'Produção', destino: '/producao', icone: 'producao' },
   { rotulo: 'Matrizes', destino: '/matrizes', icone: 'matrizes' },
-  { rotulo: 'Funcionários', destino: '/funcionarios', icone: 'funcionarios' },
+  { rotulo: 'Funcionários', destino: '/funcionarios', icone: 'funcionarios', permissao: 'cadastrar_funcionario' },
   // soProprietaria: o item some para quem não é a proprietária (super admin).
   { rotulo: 'Área da proprietária', destino: '/super-admin', icone: 'cadeado', soProprietaria: true },
 ];
@@ -57,7 +57,11 @@ export default function MenuLateral() {
   }
 
   const ehProprietaria = Boolean(usuario?.admin);
-  const itensVisiveis = ITENS.filter((item) => !item.soProprietaria || ehProprietaria);
+  const itensVisiveis = ITENS.filter((item) => {
+    if (item.soProprietaria) return ehProprietaria;
+    if (item.permissao) return ehProprietaria || Boolean(usuario?.permissoes?.includes(item.permissao));
+    return true;
+  });
 
   return (
     <nav className="menu" aria-label="Menu principal">
