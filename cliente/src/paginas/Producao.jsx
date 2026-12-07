@@ -166,13 +166,13 @@ export default function Producao() {
         <ul className="lista">
           {dados.tarefas.map((tarefa) => {
             const acao = acaoDaTarefa(tarefa.situacao);
-            // Fundo da linha: 'Pendente' é o estado comum da fila e não pinta;
-            // Concluída continua calma.
+            // Fundo da linha: a cor da situação. Concluída é cinza pela própria
+            // situação, que faz o papel que antes era da linha--calma.
 
             return (
               <li
                 key={tarefa.id}
-                className={`tarefa ${classeDaLinha(tarefa.situacao, { normal: ['Pendente'] }) || (tarefa.situacao === 'Concluída' ? 'linha--calma' : '')}`}
+                className={`tarefa ${classeDaLinha(tarefa.situacao)}`}
               >
                 <div className="tarefa__horario">
                   <div className="tarefa__hora">{tarefa.hora}</div>

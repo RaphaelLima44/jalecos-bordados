@@ -140,8 +140,7 @@ export default function SecaoOrdemServico({ pedido, aoMudar }) {
                   </thead>
                   <tbody>
                     {ordem.tarefas.map((tarefa) => (
-                      // 'Pendente' é o estado comum da tarefa (igual à tela de Produção): não pinta.
-                      <tr key={tarefa.id} className={classeDaLinha(STATUS_TAREFA[tarefa.status] ?? tarefa.status, { normal: ['Pendente'] })}>
+                      <tr key={tarefa.id} className={classeDaLinha(STATUS_TAREFA[tarefa.status] ?? tarefa.status)}>
                         <td className="destaque">{tarefa.nome}</td>
                         <td>{tarefa.responsavel ?? '—'}</td>
                         <td>

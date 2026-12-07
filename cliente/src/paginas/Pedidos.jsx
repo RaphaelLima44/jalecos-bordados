@@ -42,9 +42,9 @@ const LEGENDA = [
 // "Enviado" ainda não está na tabela de cores da Etiqueta: passa o tom aqui.
 const TOM_EXTRA = { Enviado: 'azul' };
 
-// Todo pedido aberto aparece como 'Negociação' (amarelo): é o estado comum
-// desta lista, então não pinta a linha. Quem pinta é a exceção (Cancelado).
-const SITUACAO_NORMAL = ['Negociação'];
+// Situações que não pintam a linha nesta lista. Vazia: toda situação pinta
+// com a cor do seu tom.
+const SITUACAO_NORMAL = [];
 
 const POR_PAGINA = 50; // RF-52
 

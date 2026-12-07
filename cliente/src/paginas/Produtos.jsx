@@ -199,7 +199,7 @@ export default function Produtos() {
                   {visiveis.map((produto) => (
                     <tr
                       key={produto.codigo}
-                      className={classeDaLinha(produto.ativo ? 'Ativo' : 'Inativo') || (produto.ativo ? '' : 'linha--calma')}
+                      className={classeDaLinha(produto.ativo ? 'Ativo' : 'Inativo')}
                     >
                       <td>
                         <Link

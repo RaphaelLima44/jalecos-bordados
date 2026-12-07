@@ -383,10 +383,21 @@
   font-weight: 600;
 }
 
-/* Linha com fundo diferente: produto no mínimo, tarefa concluída. */
-.linha--atencao { background: #fffbeb; }
-.linha--perigo  { background: #fef2f2; }
+/* Linha com o fundo da situação, um por tom (o mesmo tom da etiqueta).
+   Quem escolhe é classeDaLinha(), em componentes/Etiqueta.jsx.
+   .linha--atencao e .linha--perigo são os nomes antigos de amarelo e
+   vermelho: continuam valendo, com a mesma cor. */
+.linha--verde                  { background: var(--verde-fundo-linha); }
+.linha--amarelo, .linha--atencao { background: var(--amarelo-fundo-linha); }
+.linha--roxo                   { background: var(--roxo-fundo-linha); }
+.linha--azul                   { background: var(--azulclaro-fundo-linha); }
+.linha--ciano                  { background: var(--ciano-fundo-linha); }
+.linha--cinza                  { background: var(--cinza-fundo-linha); }
+.linha--vermelho, .linha--perigo { background: var(--vermelho-fundo-linha); }
+
 .linha--calma   { background: #fafbfc; }
+/* Linha selecionada pela pessoa. classeDaLinha() devolve só esta quando a
+   linha está selecionada, então ela nunca disputa com a cor da situação. */
 .linha--ativa   { background: #f2f7fc; }
 
 /* --- Lista de registros ---------------------------------------------------

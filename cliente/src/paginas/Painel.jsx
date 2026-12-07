@@ -102,8 +102,7 @@ export default function Painel() {
                   </thead>
                   <tbody>
                     {dados.pedidos.map((pedido) => (
-                      // 'Negociação' é o pedido aberto comum: não pinta (igual à tela de Pedidos).
-                      <tr key={pedido.id} className={classeDaLinha(pedido.situacao, { normal: ['Negociação'] })}>
+                      <tr key={pedido.id} className={classeDaLinha(pedido.situacao)}>
                         <td className="destaque sem-quebra">{pedido.numero}</td>
                         <td>{pedido.cliente}</td>
                         {/* A urgência vem do servidor como palavra; a cor é

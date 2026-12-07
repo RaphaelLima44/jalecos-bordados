@@ -42,7 +42,19 @@
   --ciano-fundo: #cffafe;    --ciano-texto: #155e75;
   --cinza-fundo: #e5e7eb;    --cinza-texto: #374151;
   --vermelho-fundo: #fee2e2; --vermelho-texto: #991b1b;
-  --vermelho: #b91c1c;       /* ação destrutiva: cancelar, estornar */
+
+  /* Fundo da LINHA inteira de uma tabela, um por tom: um passo mais claro
+     que o fundo da etiqueta do mesmo tom. Precisa ser mais claro para a
+     etiqueta continuar visível dentro da linha. */
+  --verde-fundo-linha: #f0fdf4;
+  --amarelo-fundo-linha: #fffbeb;
+  --roxo-fundo-linha: #f5f3ff;
+  --azulclaro-fundo-linha: #eff6ff;
+  --ciano-fundo-linha: #ecfeff;
+  --cinza-fundo-linha: #f9fafb;
+  --vermelho-fundo-linha: #fef2f2;
+
+  --vermelho: #b91c1c;      /* ação destrutiva: cancelar, estornar */
   --laranja: #b45309;        /* atenção: prazo apertado, campo obrigatório */
 
   /* --- Tamanhos de texto (RNF-01) --------------------------------------- */
