@@ -56,9 +56,29 @@ const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 // navegador não manda cookie para outra porta (5173 → 3000) e toda rota
 // protegida responde 401, mesmo com a pessoa logada.
 
+// Quem quer saber que a sessão caiu (o SessaoProvider) registra uma função
+// aqui. Este arquivo não conhece React: só chama a função.
+let avisarSessaoCaiu = null;
+
+/** Registra quem é avisado no 401. Devolve a função que desfaz o registro. */
+export function quandoASessaoCair(funcao) {
+  avisarSessaoCaiu = funcao;
+  return () => {
+    if (avisarSessaoCaiu === funcao) avisarSessaoCaiu = null;
+  };
+}
+
+// 401 fora de /entrar = a sessão venceu ou a pessoa foi inativada. Em /entrar
+// o 401 é resposta normal (senha errada; /entrar/eu sem ninguém logado) e
+// quem chamou trata.
+function conferirSessao(caminho, resposta) {
+  if (resposta.status === 401 && !caminho.startsWith('/entrar')) avisarSessaoCaiu?.();
+}
+
 /** Faz um GET e devolve o JSON. Erro vira exceção, para a tela poder avisar. */
 async function buscar(caminho) {
   const resposta = await fetch(`${BASE}${caminho}`, { credentials: 'include' });
+  conferirSessao(caminho, resposta);
 
   if (!resposta.ok) {
     const corpo = await resposta.json().catch(() => ({}));
@@ -90,6 +110,7 @@ async function enviar(caminho, corpo, metodo = 'POST') {
     headers: { 'Content-Type': 'application/json' },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
   });
+  conferirSessao(caminho, resposta);
 
   if (!resposta.ok) {
     const corpo = await resposta.json().catch(() => ({}));
@@ -413,9 +434,10 @@ alterarSituacaoVersao: (id, idVersao, situacao) =>
   enviar(`/matrizes/${id}/versoes/${idVersao}/situacao`, { situacao }, 'PATCH'),
 
 baixarVersao: async (id, idVersao, nomeArquivo) => {
-  const resposta = await fetch(
-    `${BASE}/matrizes/${id}/versoes/${idVersao}/arquivo`
-  );
+  const caminho = `/matrizes/${id}/versoes/${idVersao}/arquivo`;
+  // credentials: a rota exige login; sem o cookie o download sempre dá 401.
+  const resposta = await fetch(`${BASE}${caminho}`, { credentials: 'include' });
+  conferirSessao(caminho, resposta);
 
   if (!resposta.ok) {
     const corpo = await resposta.json().catch(() => ({}));

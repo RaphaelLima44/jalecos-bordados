@@ -5,11 +5,10 @@
 // garantido no merge.
 //
 // Para acrescentar uma tela ao menu, basta uma linha na lista ITENS abaixo.
-import { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 
 import Icone from './Icone.jsx';
-import { api } from '../servicos/api.js';
+import { useSessao } from '../sessao/SessaoContext.jsx';
 
 // A lista é só dado: rótulo, endereço e nome do ícone. Nada de cor aqui.
 // Qual item fica branco é o CSS que decide, pela classe --ativo.
@@ -37,20 +36,13 @@ const ESTILO_BOTAO_SAIR = {
 
 export default function MenuLateral() {
   const navegar = useNavigate();
-  const [usuario, setUsuario] = useState(null);
-
-  useEffect(() => {
-    api
-      .eu()
-      .then(setUsuario)
-      .catch((falha) => {
-        if (falha.status === 401) navegar('/entrar');
-      });
-  }, [navegar]);
+  // Quem está logado vem da sessão (perguntada uma vez só, em SessaoContext).
+  // Quem não está logado nem chega aqui: o ExigirLogin do App.jsx desvia.
+  const { usuario, sair: encerrarSessao } = useSessao();
 
   async function sair() {
     try {
-      await api.sair();
+      await encerrarSessao();
     } finally {
       navegar('/entrar');
     }

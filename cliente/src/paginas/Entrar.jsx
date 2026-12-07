@@ -14,15 +14,19 @@
 // preencher o formulário por código depois.
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import Icone from '../componentes/Icone.jsx';
 import { api } from '../servicos/api.js';
+import { useSessao } from '../sessao/SessaoContext.jsx';
 
 export default function Entrar() {
   // useNavigate dá uma função para trocar de tela por código,
   // em vez de a pessoa clicar num link.
   const navegar = useNavigate();
+  const { recarregar } = useSessao();
+  // O ExigirLogin manda para cá guardando a tela que a pessoa tentou abrir.
+  const destino = useLocation().state?.de?.pathname ?? '/';
 
   const [login, setLogin] = useState('');
   const [senha, setSenha] = useState('');
@@ -62,7 +66,10 @@ export default function Entrar() {
 
     try {
       await api.entrar(login, senha, Number(unidade));
-      navegar('/'); // deu certo: vai para o painel
+      // A sessão precisa saber quem entrou ANTES de trocar de tela; senão o
+      // ExigirLogin ainda vê "ninguém" e devolve a pessoa para cá.
+      await recarregar();
+      navegar(destino, { replace: true }); // deu certo: volta para onde ia (ou o painel)
     } catch (falha) {
       // Mensagem escrita como frase, não como código de erro (RNF-08).
       // 400 traz a frase do servidor ("Escolha a unidade..."); o resto, a nossa.

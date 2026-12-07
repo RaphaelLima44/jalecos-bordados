@@ -27,6 +27,7 @@ import ProdutoCadastro from './paginas/ProdutoCadastro.jsx';
 import SuperAdminVisaoGeral from './paginas/SuperAdminVisaoGeral.jsx';
 import SuperAdminPrecos from './paginas/SuperAdminPrecos.jsx';
 import SuperAdminFiliais from './paginas/SuperAdminFiliais.jsx';
+import ExigirLogin from './sessao/ExigirLogin.jsx';
 
 export default function App() {
   return (
@@ -34,7 +35,9 @@ export default function App() {
       {/* Acesso */}
       <Route path="/entrar" element={<Entrar />} />
 
-      {/* Telas internas */}
+      {/* Telas internas. Tudo dentro deste ExigirLogin só abre para quem
+          entrou. Tela nova entra aqui dentro, antes do </Route> dele. */}
+      <Route element={<ExigirLogin />}>
       <Route path="/" element={<Painel />} />
       <Route path="/pedidos" element={<Pedidos />} />
       {/* "Novo pedido" é um pop-up da lista; /pedidos/novo abre a lista já com ele aberto. */}
@@ -53,9 +56,12 @@ export default function App() {
       <Route path="/produtos/:codigo" element={<ProdutoCadastro />} />
 
       {/* Área da proprietária: três abas, cada uma na sua rota. */}
+      <Route element={<ExigirLogin somenteProprietaria />}>
       <Route path="/super-admin" element={<SuperAdminVisaoGeral />} />
       <Route path="/super-admin/precos" element={<SuperAdminPrecos />} />
       <Route path="/super-admin/filiais" element={<SuperAdminFiliais />} />
+      </Route>{/* fim da área da proprietária */}
+      </Route>{/* fim das telas internas */}
 
       {/* Qualquer endereço que não existe cai no painel. */}
       <Route path="*" element={<Navigate to="/" replace />} />

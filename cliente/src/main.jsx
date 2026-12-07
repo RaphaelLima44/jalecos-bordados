@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
 import App from './App.jsx';
+import { SessaoProvider } from './sessao/SessaoContext.jsx';
 
 // Os três arquivos de estilo valem para o sistema inteiro.
 // A ordem importa: base define as variáveis que os outros dois usam.
@@ -16,7 +17,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {/* BrowserRouter é o que faz as rotas (/pedidos, /clientes...) funcionarem. */}
     <BrowserRouter>
-      <App />
+      {/* SessaoProvider: quem está logado, perguntado ao servidor uma vez. */}
+      <SessaoProvider>
+        <App />
+      </SessaoProvider>
     </BrowserRouter>
   </React.StrictMode>,
 );
