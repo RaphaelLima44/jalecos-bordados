@@ -2,12 +2,13 @@ const { Router } = require('express');
 
 const banco = require('../database/connections');
 const { devolverReserva } = require('../repositories/PedidoRepository');
+const { exigirLogin } = require('../middlewares/acesso');
 
 const rotas = Router();
 
 const TIPO_NO_BANCO = { Nome: 'Texto', Logo: 'Imagem' };
 
-rotas.post('/:id/itens', async (req, res, next) => {
+rotas.post('/:id/itens', exigirLogin, async (req, res, next) => {
   const { codigoProduto, quantidade, unitario, bordado } = req.body;
 
   if (!codigoProduto) return res.status(400).json({ erro: 'Escolha o produto.' });
@@ -128,7 +129,7 @@ if (bordado) {
   }
 });
 
-rotas.post('/:id/cancelar', async (req, res, next) => {
+rotas.post('/:id/cancelar', exigirLogin, async (req, res, next) => {
   const motivo = req.body.motivo?.trim();
   if (!motivo) {
     return res.status(400).json({ erro: 'O motivo do cancelamento é obrigatório.' });

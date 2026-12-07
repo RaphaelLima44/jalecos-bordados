@@ -1,6 +1,7 @@
 const { Router } = require('express');
 
 const banco = require('../database/connections');
+const { exigirLogin, exigirPermissao } = require('../middlewares/acesso');
 
 const rotas = Router();
 
@@ -49,7 +50,7 @@ async function valoresDoProduto(produto) {
   ];
 }
 
-rotas.get('/', async (req, res, next) => {
+rotas.get('/', exigirLogin, async (req, res, next) => {
   try {
     const [linhas] = await banco.query(`${SELECT_PRODUTO} ORDER BY p.Nome, p.Tamanho`);
 
@@ -59,7 +60,7 @@ rotas.get('/', async (req, res, next) => {
   }
 });
 
-rotas.get('/:codigo', async (req, res, next) => {
+rotas.get('/:codigo', exigirLogin, async (req, res, next) => {
   try {
     const [linhas] = await banco.query(`${SELECT_PRODUTO} WHERE p.Codigo = ?`, [req.params.codigo]);
     if (linhas.length === 0) return res.status(404).json({ erro: 'Produto não encontrado.' });
@@ -69,7 +70,7 @@ rotas.get('/:codigo', async (req, res, next) => {
   }
 });
 
-rotas.post('/', async (req, res, next) => {
+rotas.post('/', exigirLogin, exigirPermissao('cadastrar_produto'), async (req, res, next) => {
   try {
     const problema = validar(req.body);
     if (problema) return res.status(400).json({ erro: problema });
@@ -89,7 +90,7 @@ rotas.post('/', async (req, res, next) => {
   }
 });
 
-rotas.put('/:codigo', async (req, res, next) => {
+rotas.put('/:codigo', exigirLogin, async (req, res, next) => {
   try {
     const problema = validar(req.body);
     if (problema) return res.status(400).json({ erro: problema });
@@ -111,7 +112,7 @@ rotas.put('/:codigo', async (req, res, next) => {
   }
 });
 
-rotas.patch('/:codigo/situacao', async (req, res, next) => {
+rotas.patch('/:codigo/situacao', exigirLogin, async (req, res, next) => {
   try {
     const ativo = Boolean(req.body.ativo);
     const [resultado] = await banco.query('UPDATE Produto SET Ativo = ? WHERE Codigo = ?', [
@@ -125,7 +126,7 @@ rotas.patch('/:codigo/situacao', async (req, res, next) => {
   }
 });
 
-rotas.delete('/:codigo', async (req, res, next) => {
+rotas.delete('/:codigo', exigirLogin, async (req, res, next) => {
   try {
     const [resultado] = await banco.query('DELETE FROM Produto WHERE Codigo = ?', [req.params.codigo]);
     if (resultado.affectedRows === 0) return res.status(404).json({ erro: 'Produto não encontrado.' });

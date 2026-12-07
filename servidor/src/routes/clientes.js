@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const banco = require('../database/connections');
+const { exigirLogin } = require('../middlewares/acesso');
 
 const rotas = Router();
 
@@ -76,7 +77,7 @@ async function garantirMunicipio(conexao, nomeMunicipio, siglaUf) {
 }
 
 // GET /clientes — lista resumida para Clientes.jsx
-rotas.get('/', async (req, res, next) => {
+rotas.get('/', exigirLogin, async (req, res, next) => {
   try {
     const [linhas] = await banco.query(`
       SELECT c.IdCliente AS id,
@@ -133,7 +134,7 @@ rotas.get('/', async (req, res, next) => {
 });
 
 // GET /clientes/:id — detalhes completos para ClienteEditarCadastro.jsx
-rotas.get('/:id', async (req, res, next) => {
+rotas.get('/:id', exigirLogin, async (req, res, next) => {
   try {
     const [clientes] = await banco.query('SELECT * FROM Clientes WHERE IdCliente = ?', [
       req.params.id,
@@ -195,7 +196,7 @@ rotas.get('/:id', async (req, res, next) => {
 });
 
 // GET /clientes/:id/pedidos — histórico de pedidos do cliente
-rotas.get('/:id/pedidos', async (req, res, next) => {
+rotas.get('/:id/pedidos', exigirLogin, async (req, res, next) => {
   try {
     const [pedidos] = await banco.query(
       `SELECT p.NumeroPedido AS id,
@@ -223,7 +224,7 @@ rotas.get('/:id/pedidos', async (req, res, next) => {
 });
 
 // POST /clientes — cadastrar novo cliente
-rotas.post('/', async (req, res, next) => {
+rotas.post('/', exigirLogin, async (req, res, next) => {
   const conexao = await banco.getConnection();
   try {
     const problema = validar(req.body);
@@ -305,7 +306,7 @@ rotas.post('/', async (req, res, next) => {
 });
 
 // PUT /clientes/:id — atualizar cliente existente
-rotas.put('/:id', async (req, res, next) => {
+rotas.put('/:id', exigirLogin, async (req, res, next) => {
   const conexao = await banco.getConnection();
   try {
     const problema = validar(req.body);
