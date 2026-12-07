@@ -31,22 +31,53 @@ function acaoDaTarefa(situacao) {
   return { rotulo: 'Ver detalhes', classe: 'botao' };
 }
 
+function hojeLocal() {
+  const agora = new Date();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${agora.getFullYear()}-${mes}-${dia}`;
+}
+
+function diaPorExtenso(dia) {
+  const texto = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(`${dia}T12:00:00`));
+
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 export default function Producao() {
+  const [dia, setDia] = useState(hojeLocal());
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
   const [unidade, setUnidade] = useState('Todas');
 
   useEffect(() => {
+    setCarregando(true);
+    setErro('');
     api
-      .filaDoDia('2026-10-25')
+      .filaDoDia(dia)
       .then(setDados)
+      .catch((falha) => setErro(falha.message))
       .finally(() => setCarregando(false));
-  }, []);
+  }, [dia]);
 
-  if (carregando || !dados) {
+  if (erro) {
     return (
       <Layout>
-        <p className="texto-suave">Carregando a fila de produção...</p>
+        <p className="entrar__erro">{erro}</p>
+      </Layout>
+    );
+  }
+
+  if (!dados) {
+    return (
+      <Layout>
+        <p className="texto-suave">{carregando ? 'Carregando a fila de produção...' : ''}</p>
       </Layout>
     );
   }
@@ -60,12 +91,18 @@ export default function Producao() {
 
   return (
     <Layout>
-      <CabecalhoPagina titulo="Fila de produção" subtitulo="Sexta-feira, 25 de outubro de 2026" />
+      <CabecalhoPagina titulo="Fila de produção" subtitulo={diaPorExtenso(dados.dia)} />
 
       <section className="cartao cartao--preenchido" aria-label="Filtros">
         <div className="campos" style={{ alignItems: 'flex-end' }}>
           <Campo id="dia" rotulo="Dia" largura="estreito">
-            <input id="dia" className="entrada" type="date" defaultValue={dados.dia} />
+            <input
+              id="dia"
+              className="entrada"
+              type="date"
+              value={dia}
+              onChange={(evento) => evento.target.value && setDia(evento.target.value)}
+            />
           </Campo>
           <Campo id="unid-prod" rotulo="Unidade" largura="estreito">
             <select
