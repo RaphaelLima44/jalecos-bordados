@@ -2,6 +2,7 @@
 # arquivos que o npm install recria em segundos.
 node_modules/
 
+
 # Build
 dist/
 build/

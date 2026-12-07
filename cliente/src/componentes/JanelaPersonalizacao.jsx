@@ -57,6 +57,9 @@ export default function JanelaPersonalizacao({ pedido, aoFechar, aoAdicionar }) 
     setMatrizes(disponiveis);
   })
   .catch((problema) => setErro(problema.message));
+      .listarMatrizes()
+      .then(setMatrizes)
+      .catch((problema) => setErro(problema.message));
   }, []);
 
   function alterarBordado(campo, valor) {

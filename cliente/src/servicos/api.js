@@ -35,8 +35,15 @@ export const USAR_DADOS_DE_EXEMPLO = false;
 //   produtos → catálogo (a janela "Adicionar item" do pedido lista os produtos daqui)
 const AREAS_COM_SERVIDOR = ['pedidos', 'produtos'];
 
+// O contrário: áreas que AINDA NÃO têm nenhuma rota no servidor. Estas usam
+// os dados de exemplo mesmo com a chave desligada, senão a tela só abre com
+// erro. Quando o backend da área subir, tire o nome dela daqui.
+//   proprietaria → área da proprietária (visão geral, tabelas de preço, filiais)
+const AREAS_SEM_SERVIDOR = ['proprietaria'];
+
 /** true = devolve os dados de exemplo; false = chama o servidor. */
 function comExemplos(area) {
+  if (AREAS_SEM_SERVIDOR.includes(area)) return true;
   return USAR_DADOS_DE_EXEMPLO && !AREAS_COM_SERVIDOR.includes(area);
 }
 
@@ -177,6 +184,44 @@ function cancelarPedidoDeExemplo(idPedido) {
   if (naLista) naLista.situacao = 'Cancelado';
   exemplos.pedido.situacao = 'Cancelado';
   return { id: idPedido, situacao: 'Cancelado' };
+}
+
+/** Cópia funda: a tela edita a cópia, e os exemplos só mudam ao salvar. */
+function copia(valor) {
+  return JSON.parse(JSON.stringify(valor));
+}
+
+/** Grava (cria ou substitui pelo id) um registro numa lista de exemplos. */
+function guardarNaLista(lista, registro) {
+  if (registro.id) {
+    const posicao = lista.findIndex((item) => item.id === registro.id);
+    lista[posicao] = copia(registro);
+    return copia(registro);
+  }
+  const novo = { ...copia(registro), id: Math.max(0, ...lista.map((item) => item.id)) + 1 };
+  lista.push(novo);
+  return copia(novo);
+}
+
+/** Como o backend fará: regra nova ganha id ao ser gravada. */
+function guardarTabelaDeExemplo(tabela) {
+  const todasAsRegras = exemplos.tabelasPreco.flatMap((t) => t.regras);
+  let proximoId = Math.max(0, ...todasAsRegras.map((r) => r.id ?? 0)) + 1;
+  const regras = tabela.regras.map((regra) => (regra.id ? regra : { ...regra, id: proximoId++ }));
+  return guardarNaLista(exemplos.tabelasPreco, { ...tabela, regras });
+}
+
+function guardarAlmoxarifadoDeExemplo(idUnidade, almoxarifado) {
+  const unidade = exemplos.unidades.find((u) => u.id === idUnidade);
+  const todos = exemplos.unidades.flatMap((u) => u.almoxarifados);
+  if (almoxarifado.id) {
+    const posicao = unidade.almoxarifados.findIndex((a) => a.id === almoxarifado.id);
+    unidade.almoxarifados[posicao] = copia(almoxarifado);
+    return copia(almoxarifado);
+  }
+  const novo = { ...copia(almoxarifado), id: Math.max(0, ...todos.map((a) => a.id)) + 1 };
+  unidade.almoxarifados.push(novo);
+  return copia(novo);
 }
 
 export const api = {
@@ -368,6 +413,53 @@ setTimeout(() => URL.revokeObjectURL(url), 1000);
 
   salvarFuncionario: (funcionario) =>
     USAR_DADOS_DE_EXEMPLO ? daExemplos(funcionario) : enviar('/funcionarios', funcionario),
+
+  // --- Área da proprietária (super admin) -----------------------------------
+  // O backend precisa recusar estas rotas (403) para quem não é a
+  // proprietária: esconder o item do menu não protege nada sozinho (RF-02).
+  visaoGeralProprietaria: () =>
+    comExemplos('proprietaria')
+      ? daExemplos(copia(exemplos.visaoGeral))
+      : buscar('/proprietaria/visao-geral'),
+
+  listarTabelasPreco: () =>
+    comExemplos('proprietaria')
+      ? daExemplos(copia(exemplos.tabelasPreco))
+      : buscar('/proprietaria/tabelas-preco'),
+
+  // Alterar uma tabela nunca mexe em pedido que já existe: cada pedido guarda
+  // o preço, a tabela e a regra que valeram no dia (preço congelado).
+  salvarTabelaPreco: (tabela) =>
+    comExemplos('proprietaria')
+      ? daExemplos(guardarTabelaDeExemplo(tabela))
+      : tabela.id
+        ? enviar(`/proprietaria/tabelas-preco/${tabela.id}`, tabela, 'PUT')
+        : enviar('/proprietaria/tabelas-preco', tabela),
+
+  listarUnidades: () =>
+    comExemplos('proprietaria')
+      ? daExemplos(copia(exemplos.unidades))
+      : buscar('/proprietaria/unidades'),
+
+  salvarUnidade: (unidade) =>
+    comExemplos('proprietaria')
+      ? daExemplos(
+          guardarNaLista(exemplos.unidades, {
+            // A janela só manda os dados da unidade: os almoxarifados ficam.
+            almoxarifados: exemplos.unidades.find((u) => u.id === unidade.id)?.almoxarifados ?? [],
+            ...unidade,
+          }),
+        )
+      : unidade.id
+        ? enviar(`/proprietaria/unidades/${unidade.id}`, unidade, 'PUT')
+        : enviar('/proprietaria/unidades', unidade),
+
+  salvarAlmoxarifado: (idUnidade, almoxarifado) =>
+    comExemplos('proprietaria')
+      ? daExemplos(guardarAlmoxarifadoDeExemplo(idUnidade, almoxarifado))
+      : almoxarifado.id
+        ? enviar(`/proprietaria/unidades/${idUnidade}/almoxarifados/${almoxarifado.id}`, almoxarifado, 'PUT')
+        : enviar(`/proprietaria/unidades/${idUnidade}/almoxarifados`, almoxarifado),
 
   // --- Acesso -------------------------------------------------------------
   entrar: (login, senha, unidade) =>

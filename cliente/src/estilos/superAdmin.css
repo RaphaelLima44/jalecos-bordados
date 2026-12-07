@@ -1,0 +1,255 @@
+/* =========================================================================
+   ÁREA DA PROPRIETÁRIA (super admin): abas, gráficos e tabelas de preço.
+   Só regras novas: o resto vem de componentes.css e layout.css.
+
+   ATENÇÃO: este arquivo entra no bundle ANTES de layout.css e componentes.css
+   (App.jsx importa as telas antes de main.jsx importar os estilos). Para
+   vencer uma regra de lá, use dois nomes de classe, como .grade-4.grade-4--dinheiro.
+   Tamanhos seguem os números do base.css (RNF-01 e RNF-03).
+   ========================================================================= */
+
+/* Texto só para leitor de tela (legenda escondida das tabelas). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Abas --------------------------------------------------------------- */
+
+.abas {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--borda);
+  overflow-x: auto; /* no celular as abas rolam para o lado */
+}
+
+.abas__item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo);
+  padding: 0 18px;
+  font-size: var(--texto-corpo);
+  color: var(--texto-suave);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+
+.abas__item:hover {
+  color: var(--azul);
+}
+
+/* A aba aberta: texto azul, mais forte, e um traço embaixo. Não só a cor. */
+.abas__item--ativa,
+.abas__item--ativa:hover {
+  color: var(--azul);
+  font-weight: 600;
+  border-bottom-color: var(--azul);
+}
+
+/* --- Indicador sem link (visão geral) ----------------------------------- */
+
+.indicador.indicador--fixo:hover {
+  border-color: var(--borda);
+}
+
+/* Valor em reais ("R$ 1.312,67") não pode quebrar no meio: com quatro
+   cartões lado a lado ele só cabe em tela larga. Abaixo disso, dois por linha. */
+@media (max-width: 1360px) {
+  .grade-4.grade-4--dinheiro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .grade-4.grade-4--dinheiro {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grade-4--dinheiro .indicador__numero {
+  white-space: nowrap;
+}
+
+.variacao {
+  margin-top: 12px;
+  font-size: var(--texto-apoio);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.variacao--boa { color: var(--verde-texto); }
+.variacao--ruim { color: var(--vermelho-texto); }
+.variacao--neutra { color: var(--texto-suave); }
+
+/* --- Gráficos ----------------------------------------------------------- */
+
+.grafico {
+  min-width: 0;
+}
+
+.legenda.grafico__legenda {
+  list-style: none;
+  margin: 0;
+  padding-bottom: 0;
+}
+
+.grafico__legenda .legenda__item {
+  font-size: var(--texto-rotulo);
+}
+
+.grafico__area {
+  position: relative;
+  padding: 12px 24px 20px;
+}
+
+.grafico__svg {
+  display: block;
+  overflow: visible;
+}
+
+.grafico__dica {
+  position: absolute;
+  top: 24px;
+  margin-left: 24px; /* compensa o padding da área */
+  min-width: 200px;
+  padding: 12px 14px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+  box-shadow: 0 4px 16px rgba(26, 29, 33, 0.12);
+  pointer-events: none;
+  font-size: var(--texto-apoio);
+}
+
+.grafico__dica-titulo {
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-transform: capitalize;
+}
+
+.grafico__dica-linha {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 0;
+}
+
+/* --- Tabelas de preço --------------------------------------------------- */
+
+.precos__lista {
+  flex: 1 1 280px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.precos__editor {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.precos__secao {
+  padding: 24px;
+  border-bottom: 1px solid var(--divisoria);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.precos__secao:last-of-type {
+  border-bottom: 0;
+}
+
+.entrada--preco {
+  max-width: 160px;
+  text-align: right;
+}
+
+/* Uma regra escrita como frase, com os campos no meio:
+   "A partir de [10] unidades, desconta [5] [% do total] da linha". */
+.regra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+  background: var(--cabecalho-tabela);
+  font-size: var(--texto-corpo);
+}
+
+.regra .entrada {
+  width: 110px;
+}
+
+.regra .selecao {
+  width: auto;
+}
+
+.regra__remover {
+  margin-left: auto;
+}
+
+/* Resultado da simulação. */
+.simulacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.simulacao__campos {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* .campo tem flex-basis de 220px pensado para campos lado a lado; numa
+   coluna isso viraria altura. Mesmo caso da tela de entrar. */
+.simulacao__campos .campo {
+  flex: none;
+}
+
+.simulacao__resultado {
+  flex: 1 1 260px;
+  padding: 18px 20px;
+  border-radius: var(--canto);
+  background: var(--azul-fundo);
+}
+
+/* --- Filiais ------------------------------------------------------------ */
+
+.unidade__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.unidade__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.formulario-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.formulario-coluna .campo {
+  flex: none;
+}

@@ -55,7 +55,9 @@ export default function Entrar() {
       {/* Lado azul, só apresentação */}
       <div className="entrar__marca">
         <div className="entrar__titulo">
-          Jalecos
+          {/* O espaço antes do <br> evita "JalecosBordados" no celular,
+              onde a quebra de linha é escondida pelo CSS. */}
+          Jalecos{' '}
           <br />
           Bordados
         </div>

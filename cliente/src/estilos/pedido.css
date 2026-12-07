@@ -1,0 +1,110 @@
+/* Estilos da tela de Pedido e da Ordem de serviço.
+   Só regras novas: o resto vem de componentes.css e layout.css. */
+
+/* Lista de clientes encontrados no pop-up "Novo pedido" */
+.busca-cliente__lista {
+  border: 1px solid var(--borda);
+  border-radius: var(--canto);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.busca-cliente__lista .lista__botao[aria-pressed='true'] {
+  background: var(--azul-fundo);
+  box-shadow: inset 4px 0 0 var(--azul);
+}
+
+/* Disponibilidade por almoxarifado, embaixo do produto */
+.disponivel {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--texto-miudo);
+  color: var(--texto-suave);
+}
+
+.disponivel--falta {
+  color: var(--vermelho-texto);
+  font-weight: 600;
+}
+
+/* Linha de almoxarifado no pop-up "Fechar pedido" */
+.opcao-almox {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--canto);
+  cursor: pointer;
+}
+
+.opcao-almox input {
+  margin-top: 4px;
+  width: 20px;
+  height: 20px;
+}
+
+.opcao-almox--escolhida {
+  border-color: var(--azul);
+  background: var(--azul-fundo);
+}
+
+.opcao-almox--sem-estoque {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* Linha "rótulo: valor" usada nos resumos */
+.resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+}
+
+.resumo div {
+  display: flex;
+  flex-direction: column;
+}
+
+.resumo dt {
+  font-size: var(--texto-miudo);
+  color: var(--texto-suave);
+}
+
+.resumo dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Impressão da ordem de serviço: só a área da OS sai no papel */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .area-impressao,
+  .area-impressao * {
+    visibility: visible;
+  }
+
+  .area-impressao {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+  }
+
+  .nao-imprimir {
+    display: none !important;
+  }
+
+  .so-impressao {
+    display: block !important;
+  }
+}
+
+.so-impressao {
+  display: none;
+}

@@ -1,8 +1,7 @@
-/// =========================================================================
+// =========================================================================
 // server.js: a portaria da API
 // Ordem: requires → app → middlewares → rotas → 404 e erros → iniciar
 // =========================================================================
-
 
 require('dotenv').config();
 const express = require('express');
@@ -61,9 +60,6 @@ app.use((req, res) => {
 // Tratamento de erros (4 parâmetros)
 app.use((err, req, res, next) => {
     console.error(err);
-    if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({ erro: 'JSON inválido.' });
-}
     if (err.type === 'entity.parse.failed') {
         return res.status(400).json({ erro: 'JSON inválido.' });
     }

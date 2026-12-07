@@ -8,3 +8,5 @@ export { estoque } from './estoque.js';
 export { producao } from './producao.js';
 export { matrizes } from './matrizes.js';
 export { funcionarios, permissoes } from './funcionarios.js';
+export { produtos } from './produtos.js';
+export { visaoGeral, tabelasPreco, unidades } from './superAdmin.js';

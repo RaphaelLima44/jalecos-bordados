@@ -16,12 +16,17 @@ import Pedidos from './paginas/Pedidos.jsx';
 import PedidoNovo from './paginas/PedidoNovo.jsx';
 import Estoque from './paginas/Estoque.jsx';
 import Producao from './paginas/Producao.jsx';
-import Matrizes from './paginas/Matrizes.jsx';
+import MatrizesFeature from './matrizes/MatrizesFeature.jsx';
 import Clientes from './paginas/Clientes.jsx';
 import ClienteCadastro from './paginas/ClienteCadastro.jsx';
 import ClienteEditarCadastro from './paginas/ClienteEditarCadastro.jsx';
 import Funcionarios from './paginas/Funcionarios.jsx';
 import FuncionarioCadastro from './paginas/FuncionarioCadastro.jsx';
+import Produtos from './paginas/Produtos.jsx';
+import ProdutoCadastro from './paginas/ProdutoCadastro.jsx';
+import SuperAdminVisaoGeral from './paginas/SuperAdminVisaoGeral.jsx';
+import SuperAdminPrecos from './paginas/SuperAdminPrecos.jsx';
+import SuperAdminFiliais from './paginas/SuperAdminFiliais.jsx';
 
 export default function App() {
   return (
@@ -32,15 +37,25 @@ export default function App() {
       {/* Telas internas */}
       <Route path="/" element={<Painel />} />
       <Route path="/pedidos" element={<Pedidos />} />
-      <Route path="/pedidos/novo" element={<PedidoNovo />} />
+      {/* "Novo pedido" é um pop-up da lista; /pedidos/novo abre a lista já com ele aberto. */}
+      <Route path="/pedidos/novo" element={<Pedidos abrirNovo />} />
+      <Route path="/pedidos/:id" element={<PedidoNovo />} />
       <Route path="/estoque" element={<Estoque />} />
       <Route path="/producao" element={<Producao />} />
-      <Route path="/matrizes" element={<Matrizes />} />
+      <Route path="/matrizes/*" element={<MatrizesFeature />} />
       <Route path="/clientes" element={<Clientes />} />
       <Route path="/clientes/novo" element={<ClienteCadastro />} />
       <Route path="/clientes/:id/editar" element={<ClienteEditarCadastro />} />
       <Route path="/funcionarios" element={<Funcionarios />} />
       <Route path="/funcionarios/novo" element={<FuncionarioCadastro />} />
+      <Route path="/produtos" element={<Produtos />} />
+      <Route path="/produtos/novo" element={<ProdutoCadastro />} />
+      <Route path="/produtos/:codigo" element={<ProdutoCadastro />} />
+
+      {/* Área da proprietária: três abas, cada uma na sua rota. */}
+      <Route path="/super-admin" element={<SuperAdminVisaoGeral />} />
+      <Route path="/super-admin/precos" element={<SuperAdminPrecos />} />
+      <Route path="/super-admin/filiais" element={<SuperAdminFiliais />} />
 
       {/* Qualquer endereço que não existe cai no painel. */}
       <Route path="*" element={<Navigate to="/" replace />} />
