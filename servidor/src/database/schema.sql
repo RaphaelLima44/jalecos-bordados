@@ -527,3 +527,58 @@ CREATE TABLE Sessao (
     FOREIGN KEY (fk_Usuarios_IdUsuario) REFERENCES Usuarios (IdUsuario) ON DELETE CASCADE,
     FOREIGN KEY (fk_Unidade_IdUnidade) REFERENCES Unidade (IdUnidade) ON DELETE RESTRICT
 );
+
+/* ============================================================
+   Migração 003: o que clientes e matrizes já usam
+   O mesmo que migracoes/003-clientes-telefones-versao-matriz.sql
+   faz num banco que já existe. Mudou um, mude o outro.
+   ============================================================ */
+
+-- Colunas que o banco da AWS já tinha (routes/clientes.js usa todas).
+ALTER TABLE Clientes
+    ADD TipoCliente VARCHAR(40) NOT NULL DEFAULT 'Consumidor final' AFTER Telefone,
+    ADD NomeFantasia VARCHAR(100) DEFAULT NULL AFTER TipoCliente,
+    ADD PessoaContato VARCHAR(100) DEFAULT NULL AFTER NomeFantasia,
+    ADD Ativo TINYINT(1) NOT NULL DEFAULT 1 AFTER PessoaContato,
+    ADD Observacoes VARCHAR(500) DEFAULT NULL AFTER Ativo;
+
+-- Vários telefones por cliente. Clientes.Telefone continua (principal).
+CREATE TABLE TelefonesCliente (
+    IdTelefone INT AUTO_INCREMENT PRIMARY KEY,
+    Tipo VARCHAR(20) NOT NULL DEFAULT 'Celular',
+    Numero VARCHAR(20) NOT NULL,
+    fk_Clientes_IdCliente INT NOT NULL,
+    FOREIGN KEY (fk_Clientes_IdCliente) REFERENCES Clientes (IdCliente)
+    ON DELETE CASCADE
+);
+
+/* Versões da matriz. Contrato: controllers/matrizesController.js.
+   Situacao e Formato no texto exato que o código compara
+   (minúsculas na situação). Arquivo é o arquivo de bordado:
+   LONGBLOB porque o JSON aceita até 25 MB em base64 (~18 MB reais),
+   acima do limite de 16 MB do MEDIUMBLOB.                       */
+CREATE TABLE MatrizVersao (
+    IdVersao INT AUTO_INCREMENT PRIMARY KEY,
+    NumeroVersao INT NOT NULL,
+    ArquivoNome VARCHAR(255) NOT NULL,
+    Formato ENUM('DST', 'PES', 'EMB', 'JEF', 'EXP', 'VP3', 'HUS', 'XXX') NOT NULL,
+    Pontos INT NOT NULL,
+    DataEnvio DATE NOT NULL,
+    Situacao ENUM('vigente', 'revisao', 'arquivada') NOT NULL DEFAULT 'revisao',
+    Observacao VARCHAR(500),
+    Arquivo LONGBLOB NOT NULL,
+    fk_Matriz_IdMatriz INT NOT NULL,
+    UNIQUE (fk_Matriz_IdMatriz, NumeroVersao),
+    CHECK (Formato IN ('DST', 'PES', 'EMB', 'JEF', 'EXP', 'VP3', 'HUS', 'XXX')),
+    CHECK (Situacao IN ('vigente', 'revisao', 'arquivada')),
+    CHECK (NumeroVersao >= 1),
+    CHECK (Pontos > 0),
+    FOREIGN KEY (fk_Matriz_IdMatriz) REFERENCES Matriz (IdMatriz)
+    ON DELETE CASCADE
+);
+
+-- Versão da matriz usada no bordado de logo (NULL em bordado de texto).
+ALTER TABLE Bordado
+    ADD fk_MatrizVersao_IdVersao INT,
+    ADD CONSTRAINT Bordado_ibfk_MatrizVersao FOREIGN KEY (fk_MatrizVersao_IdVersao)
+        REFERENCES MatrizVersao (IdVersao) ON DELETE SET NULL;
