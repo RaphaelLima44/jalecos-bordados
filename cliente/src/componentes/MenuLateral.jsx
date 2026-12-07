@@ -5,9 +5,11 @@
 // garantido no merge.
 //
 // Para acrescentar uma tela ao menu, basta uma linha na lista ITENS abaixo.
-import { NavLink, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 
 import Icone from './Icone.jsx';
+import { api } from '../servicos/api.js';
 
 // A lista é só dado: rótulo, endereço e nome do ícone. Nada de cor aqui.
 // Qual item fica branco é o CSS que decide, pela classe --ativo.
@@ -24,22 +26,44 @@ const ITENS = [
   { rotulo: 'Área da proprietária', destino: '/super-admin', icone: 'cadeado', soProprietaria: true },
 ];
 
-export default function MenuLateral({
-  usuario = 'Usuário',
-  papel = 'Administrador',
-  unidade = 'Loja 02',
-  // Ainda não existe login: por enquanto o item aparece para todo mundo.
-  // Quando o login existir, este valor virá do usuário logado, e só a
-  // proprietária (super admin, que é o mesmo nível de admin) recebe true.
-  ehProprietaria = true,
-}) {
+const ESTILO_BOTAO_SAIR = {
+  width: '100%',
+  background: 'none',
+  border: 0,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  textAlign: 'left',
+};
+
+export default function MenuLateral() {
+  const navegar = useNavigate();
+  const [usuario, setUsuario] = useState(null);
+
+  useEffect(() => {
+    api
+      .eu()
+      .then(setUsuario)
+      .catch((falha) => {
+        if (falha.status === 401) navegar('/entrar');
+      });
+  }, [navegar]);
+
+  async function sair() {
+    try {
+      await api.sair();
+    } finally {
+      navegar('/entrar');
+    }
+  }
+
+  const ehProprietaria = Boolean(usuario?.admin);
   const itensVisiveis = ITENS.filter((item) => !item.soProprietaria || ehProprietaria);
 
   return (
     <nav className="menu" aria-label="Menu principal">
       <div className="menu__marca">
         <div className="menu__nome">Jalecos Bordados</div>
-        <div className="menu__unidade">{unidade}</div>
+        <div className="menu__unidade">{usuario?.unidade?.nome ?? ''}</div>
       </div>
 
       <div className="menu__lista">
@@ -65,13 +89,15 @@ export default function MenuLateral({
 
       <div className="menu__rodape">
         <div className="menu__usuario">
-          <div className="menu__usuario-nome">{usuario}</div>
-          <div className="menu__usuario-papel">{papel}</div>
+          <div className="menu__usuario-nome">{usuario?.nome ?? ''}</div>
+          <div className="menu__usuario-papel">
+            {usuario ? (usuario.admin ? 'Administrador' : 'Funcionário') : ''}
+          </div>
         </div>
-        <Link to="/entrar" className="menu__item">
+        <button type="button" className="menu__item" onClick={sair} style={ESTILO_BOTAO_SAIR}>
           <Icone nome="sair" tamanho={20} />
           Sair da conta
-        </Link>
+        </button>
       </div>
     </nav>
   );
