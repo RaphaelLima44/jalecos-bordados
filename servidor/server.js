@@ -18,6 +18,9 @@ const painelRoutes = require('./src/routes/painel');                   // painel
 const proprietariaRoutes = require('./src/routes/proprietaria');       // área da proprietária (super admin)
 const { prepararHashDescartavel } = require('./src/servicos/senhas');
 const matrizesRoutes = require('./src/routes/matrizes');               // matrizes
+const estoqueRoutes = require('./src/routes/estoque');                 // estoque
+const funcionariosRoutes = require('./src/routes/funcionarios');       // funcionários
+const producaoRoutes = require('./src/routes/producao');               // fila de produção
 
 const app = express();
 
@@ -75,6 +78,9 @@ app.use('/pedidos', pedidosRoutes);
 app.use('/pedidos/:id/ordem-servico', ordemServicoRoutes);
 app.use('/produtos', produtosRoutes);
 app.use('/matrizes', matrizesRoutes);
+app.use('/estoque', estoqueRoutes);
+app.use('/funcionarios', funcionariosRoutes);
+app.use('/producao', producaoRoutes);
 
 // Nenhuma rota respondeu → 404
 app.use((req, res) => {
