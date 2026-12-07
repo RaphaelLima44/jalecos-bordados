@@ -22,10 +22,24 @@ export function hoje() {
 export const fmtData = (iso) => (iso ? iso.split('-').reverse().join('/') : '')
 export const fmtPontos = (n) => Number(n || 0).toLocaleString('pt-BR')
 
-export const versaoVigente = (m) => m.versoes.find((v) => v.situacao === 'vigente')
+export const versaoVigente = (m) =>
+  m.versoes?.find((v) => v.situacao === 'vigente');
 
 export function versaoExibida(m) {
-  return versaoVigente(m) ?? [...m.versoes].sort((a, b) => b.numero - a.numero)[0]
+  return (
+    versaoVigente(m) ??
+    [...(m.versoes || [])].sort((a, b) => b.numero - a.numero)[0] ??
+    {
+      id: null,
+      numero: 0,
+      arquivoNome: 'Sem arquivo cadastrado',
+      formato: '—',
+      pontos: m.pontos || 0,
+      data: '',
+      situacao: 'revisao',
+      observacao: '',
+    }
+  );
 }
 
 export function formatoDoArquivo(nome) {

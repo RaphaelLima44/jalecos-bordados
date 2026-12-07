@@ -2,7 +2,10 @@ import Icone from './Icone.jsx'
 
 export default function PreviaMatriz({ matriz, grande = false }) {
   const classe = 'mz-previa' + (grande ? ' mz-previa-grande' : '')
-  if (matriz.preview) {
+  // Só mostra imagem de verdade (data URL ou endereço http). Valores antigos como
+  // 'matrizes/logo.png' (caminho que não existe no site) caem no espaço reservado.
+  const imagemValida = /^(data:image\/|https?:\/\/)/.test(matriz.preview || '');
+  if (imagemValida) {
     return (
       <div className={classe}>
         <img src={matriz.preview} alt={`Pré-visualização da matriz ${matriz.nome}`} />

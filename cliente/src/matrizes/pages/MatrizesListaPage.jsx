@@ -7,7 +7,7 @@ import { useMatrizes } from '../MatrizesContext.jsx'
 import { DESENVOLVEDORES, FORMATOS, fmtPontos, versaoExibida } from '../utils.js'
 
 export default function MatrizesListaPage() {
-  const { matrizes, baixar } = useMatrizes()
+  const { matrizes, baixar, carregando, erro } = useMatrizes()
   const [busca, setBusca] = useState('')
   const [formato, setFormato] = useState('')
   const [desenvolvedor, setDesenvolvedor] = useState('')
@@ -24,6 +24,23 @@ export default function MatrizesListaPage() {
 
   const filtrando = busca || formato || desenvolvedor
   const limpar = () => { setBusca(''); setFormato(''); setDesenvolvedor('') }
+
+  if (carregando) {
+  return (
+    <div className="card empty">
+      <p>Carregando matrizes do banco de dados...</p>
+    </div>
+  );
+}
+
+if (erro) {
+  return (
+    <div className="card empty">
+      <p><strong>Não foi possível carregar as matrizes.</strong></p>
+      <p>{erro}</p>
+    </div>
+  );
+}
 
   return (
     <>
@@ -84,7 +101,7 @@ export default function MatrizesListaPage() {
                     <div><dt>Feita por</dt><dd>{m.desenvolvedor}</dd></div>
                   </dl>
                   <div className="mz-acoes">
-                    <button type="button" className="btn btn-primary" onClick={() => baixar(v)}>Baixar arquivo</button>
+                    <button type="button" className="btn btn-primary" onClick={() => baixar(m, v)}>Baixar arquivo</button>
                     <Link to={`/matrizes/${m.id}/versoes`} className="btn">Ver versões</Link>
                   </div>
                 </div>

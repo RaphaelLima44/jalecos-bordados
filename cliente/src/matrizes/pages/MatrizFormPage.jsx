@@ -11,26 +11,39 @@ import {
 const MAX_IMAGEM = 1024 * 1024 
 
 export default function MatrizFormPage() {
-  const { id } = useParams()
-  const { matrizes } = useMatrizes()
-  const edicao = id ? matrizes.find((m) => m.id === id) : null
+  const { id } = useParams();
+  const { matrizes, carregando } = useMatrizes();
+
+  if (carregando) {
+    return (
+      <div className="card empty">
+        <p>Carregando matriz...</p>
+      </div>
+    );
+  }
+
+  const edicao = id
+    ? matrizes.find((m) => String(m.id) === String(id))
+    : null;
 
   if (id && !edicao) {
     return (
       <div className="card empty">
         <p><strong>Matriz não encontrada.</strong></p>
-        <Link to="/matrizes" className="btn btn-primary">Voltar para a lista</Link>
+        <Link to="/matrizes" className="btn btn-primary">
+          Voltar para a lista
+        </Link>
       </div>
-    )
+    );
   }
-  
-  return <Formulario key={id ?? 'nova'} edicao={edicao} />
-}
 
+  return <Formulario key={id ?? 'nova'} edicao={edicao} />;
+}
 function Formulario({ edicao }) {
   const navigate = useNavigate()
   const { notificar } = useAviso()
   const { matrizes, adicionarMatriz, atualizarMatriz } = useMatrizes()
+  const [salvando, setSalvando] = useState(false);
 
   const [f, setF] = useState(() => edicao
     ? { nome: edicao.nome, desenvolvedor: edicao.desenvolvedor, observacao: edicao.observacao || '', preview: edicao.preview || '' }
@@ -41,6 +54,14 @@ function Formulario({ edicao }) {
 
   const escolherArquivo = (arquivo) => {
     if (!arquivo) return
+    if (arquivo.size > 16 * 1024 * 1024) {
+  setErros((e) => ({
+    ...e,
+    arquivo: 'O arquivo deve ter no máximo 16 MB.',
+  }));
+  return;
+}
+
     const formato = formatoDoArquivo(arquivo.name)
     if (!formato) {
       setErros((e) => ({ ...e, arquivo: `Formato não reconhecido. Use ${FORMATOS.join(', ')}.` }))
@@ -86,27 +107,56 @@ function Formulario({ edicao }) {
     return Object.keys(e).length === 0
   }
 
-  const salvar = (ev) => {
-    ev.preventDefault()
-    if (!validar()) {
-      notificar('Corrija os campos destacados antes de salvar.', 'erro')
-      return
-    }
-    const dados = { nome: f.nome.trim(), desenvolvedor: f.desenvolvedor, observacao: f.observacao.trim(), preview: f.preview }
-    if (edicao) {
-      atualizarMatriz(edicao.id, dados)
-      notificar('Dados da matriz atualizados.')
-      navigate(`/matrizes/${edicao.id}/versoes`)
-    } else {
-      const nova = adicionarMatriz(dados, {
-        arquivo: f.arquivo, arquivoNome: f.arquivo.name, formato: f.formato, pontos: Number(f.pontos), vigente: f.vigente,
-      })
-      notificar(f.vigente
-        ? 'Matriz enviada. Ela já vale para as três unidades.'
-        : 'Matriz enviada e deixada em revisão.')
-      navigate(`/matrizes/${nova.id}/versoes`)
-    }
+  const salvar = async (ev) => {
+  ev.preventDefault();
+
+  if (!validar()) {
+    notificar('Corrija os campos destacados antes de salvar.', 'erro');
+    return;
   }
+
+  const dados = {
+    nome: f.nome.trim(),
+    desenvolvedor: f.desenvolvedor,
+    observacao: f.observacao.trim(),
+    preview: f.preview || '',
+  };
+
+  setSalvando(true);
+
+  try {
+    if (edicao) {
+      await atualizarMatriz(edicao.id, dados);
+
+      notificar('Dados da matriz atualizados.');
+      navigate(`/matrizes/${edicao.id}/versoes`);
+    } else {
+      const nova = await adicionarMatriz(dados, {
+        arquivo: f.arquivo,
+        arquivoNome: f.arquivo.name,
+        formato: f.formato,
+        pontos: Number(f.pontos),
+        vigente: f.vigente,
+      });
+
+      notificar(
+        f.vigente
+          ? 'Matriz enviada e marcada como vigente.'
+          : 'Matriz enviada e deixada em revisão.'
+      );
+
+      navigate(`/matrizes/${nova.id}/versoes`);
+    }
+  } catch (problema) {
+    notificar(problema.message, 'erro');
+    setErros((atuais) => ({
+      ...atuais,
+      geral: problema.message,
+    }));
+  } finally {
+    setSalvando(false);
+  }
+};
 
   return (
     <>
@@ -188,10 +238,24 @@ function Formulario({ edicao }) {
             )}
           </div>
         </div>
-
+            {erros.geral && (
+  <p className="erro" role="alert">
+    {erros.geral}
+  </p>
+)}
         <div className="form-acoes">
           <Link to={edicao ? `/matrizes/${edicao.id}/versoes` : '/matrizes'} className="btn">Cancelar</Link>
-          <button type="submit" className="btn btn-primary btn-lg">{edicao ? 'Salvar alterações' : 'Enviar matriz'}</button>
+          <button
+  type="submit"
+  className="btn btn-primary btn-lg"
+  disabled={salvando}
+>
+  {salvando
+    ? 'Salvando...'
+    : edicao
+      ? 'Salvar alterações'
+      : 'Enviar matriz'}
+</button>
         </div>
       </form>
     </>
