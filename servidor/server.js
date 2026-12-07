@@ -3,7 +3,6 @@
 // Ordem: requires → app → middlewares → rotas → 404 e erros → iniciar
 // =========================================================================
 
-
 require('dotenv').config();
 const express = require('express');
 const pool = require('./src/database/connections');
@@ -14,6 +13,7 @@ const pedidosJanelasRoutes = require('./src/routes/pedidos');          // pedido
 const ordemServicoRoutes = require('./src/routes/OrdemServicoRoutes'); // ordem de serviço do pedido
 const produtosRoutes = require('./src/routes/produtos');               // produtos
 const rotasClientes = require('./src/routes/clientes');                // clientes
+const matrizesRoutes = require('./src/routes/matrizes');               // matrizes
 
 const app = express();
 
@@ -27,7 +27,9 @@ app.use((req, res, next) => {
 });
 
 // Transforma o corpo JSON em req.body
-app.use(express.json());
+// limit: a matriz vai dentro do JSON em base64 (arquivo + imagem). O padrão do Express é 100 kb,
+// pequeno demais: um arquivo de bordado comum passa disso e a API respondia erro.
+app.use(express.json({ limit: '25mb' }));
 
 // Log: mostra cada requisição no terminal
 app.use((req, res, next) => {
@@ -48,6 +50,7 @@ app.use('/pedidos', pedidosJanelasRoutes);
 app.use('/pedidos', pedidosRoutes);
 app.use('/pedidos/:id/ordem-servico', ordemServicoRoutes);
 app.use('/produtos', produtosRoutes);
+app.use('/matrizes', matrizesRoutes);
 
 // Nenhuma rota respondeu → 404
 app.use((req, res) => {
@@ -57,7 +60,6 @@ app.use((req, res) => {
 // Tratamento de erros (4 parâmetros)
 app.use((err, req, res, next) => {
     console.error(err);
-
     if (err.type === 'entity.parse.failed') {
         return res.status(400).json({ erro: 'JSON inválido.' });
     }

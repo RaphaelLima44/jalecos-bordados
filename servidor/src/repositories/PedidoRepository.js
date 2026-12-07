@@ -80,13 +80,30 @@ async function buscarPedido(id) {
                 t.Nome AS tipoProduto,
                 CASE b.TipoBordado WHEN 'Texto' THEN 'Nome' WHEN 'Imagem' THEN 'Logo'
                      ELSE 'Sem bordado' END AS bordado,
-                CONCAT_WS(' · ', b.Texto, b.Fonte, CONCAT('linha ', b.Cor), b.Localizacao) AS detalheBordado,
+                CONCAT_WS(
+                ' · ',
+                b.Texto,
+                b.Fonte,
+                m.Nome,
+                CASE
+                WHEN mv.NumeroVersao IS NOT NULL
+                THEN CONCAT('versão ', mv.NumeroVersao)
+                ELSE NULL
+                END,
+                CONCAT('linha ', b.Cor),
+                b.Localizacao
+                ) AS detalheBordado,
                 i.Ajuste AS ajuste,
                 i.Quantidade AS quantidade, i.PrecoUnitario AS unitario
          FROM ItemPedido i
          INNER JOIN Produto pr ON pr.Codigo = i.fk_Produto_Codigo
          INNER JOIN TipoDeProduto t ON t.IdTipoProduto = pr.fk_TipoDeProduto_IdTipoProduto
          LEFT JOIN Bordado b ON b.IdBordado = i.fk_Bordado_IdBordado
+         LEFT JOIN Matriz m
+         ON m.IdMatriz = b.fk_Matriz_IdMatriz
+
+        LEFT JOIN MatrizVersao mv
+        ON mv.IdVersao = b.fk_MatrizVersao_IdVersao
          WHERE i.fk_Pedido_NumeroPedido = ?
          ORDER BY i.NumeroItem`, [id]);
 

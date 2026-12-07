@@ -22,9 +22,11 @@ rotas.post('/:id/itens', async (req, res, next) => {
     if (bordado.tipo === 'Nome' && !bordado.texto?.trim()) {
       return res.status(400).json({ erro: 'Escreva o nome que vai ser bordado.' });
     }
-    if (bordado.tipo === 'Logo' && !bordado.idMatriz) {
-      return res.status(400).json({ erro: 'Bordado de logo precisa de matriz.' });
-    }
+    if (bordado.tipo === 'Logo' && (!bordado.idMatriz || !bordado.idVersao)) {
+  return res.status(400).json({
+    erro: 'Bordado de logo precisa de uma matriz e de uma versão.',
+  });
+}
   }
 
   const conexao = await banco.getConnection();
@@ -44,22 +46,57 @@ rotas.post('/:id/itens', async (req, res, next) => {
     }
 
     let idBordado = null;
-    if (bordado) {
-      const [resultado] = await conexao.query(
-        `INSERT INTO Bordado (TipoBordado, Texto, Fonte, Cor, Tamanho, Localizacao, fk_Matriz_IdMatriz)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          TIPO_NO_BANCO[bordado.tipo],
-          bordado.tipo === 'Nome' ? bordado.texto.trim() : null,
-          bordado.tipo === 'Nome' ? bordado.fonte : null,
-          bordado.cor,
-          bordado.tamanho,
-          bordado.posicao,
-          bordado.tipo === 'Logo' ? bordado.idMatriz : null,
-        ],
-      );
-      idBordado = resultado.insertId;
+
+if (bordado) {
+  let idVersao = null;
+
+  if (bordado.tipo === 'Logo') {
+    const [versoes] = await conexao.query(`
+      SELECT IdVersao
+      FROM MatrizVersao
+      WHERE IdVersao = ?
+        AND fk_Matriz_IdMatriz = ?
+        AND Situacao = 'vigente'
+      FOR UPDATE
+    `, [bordado.idVersao, bordado.idMatriz]);
+
+    if (!versoes.length) {
+      await conexao.rollback();
+
+      return res.status(400).json({
+        erro: 'A versão escolhida não pertence à matriz ou não está vigente. Atualize a lista de matrizes.',
+      });
     }
+
+    idVersao = versoes[0].IdVersao;
+  }
+
+  const [resultado] = await conexao.query(
+    `INSERT INTO Bordado (
+       TipoBordado,
+       Texto,
+       Fonte,
+       Cor,
+       Tamanho,
+       Localizacao,
+       fk_Matriz_IdMatriz,
+       fk_MatrizVersao_IdVersao
+     )
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      TIPO_NO_BANCO[bordado.tipo],
+      bordado.tipo === 'Nome' ? bordado.texto.trim() : null,
+      bordado.tipo === 'Nome' ? bordado.fonte : null,
+      bordado.cor,
+      bordado.tamanho,
+      bordado.posicao,
+      bordado.tipo === 'Logo' ? bordado.idMatriz : null,
+      idVersao,
+    ],
+  );
+
+  idBordado = resultado.insertId;
+}
 
     const [[{ proximo }]] = await conexao.query(
       'SELECT COALESCE(MAX(NumeroItem), 0) + 1 AS proximo FROM ItemPedido WHERE fk_Pedido_NumeroPedido = ?',

@@ -66,6 +66,18 @@ async function buscar(caminho) {
   return resposta.json();
 }
 
+/** Lê um arquivo do computador e devolve o conteúdo em base64 (data URL). Usada pelas matrizes. */
+function arquivoParaBase64(arquivo) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+
+    leitor.onload = () => resolve(leitor.result);
+    leitor.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
+
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
 /** Faz um POST ou PUT mandando JSON. */
 async function enviar(caminho, corpo, metodo = 'POST') {
   const resposta = await fetch(`${BASE}${caminho}`, {
@@ -329,8 +341,71 @@ export const api = {
     USAR_DADOS_DE_EXEMPLO ? daExemplos(exemplos.producao) : buscar(`/producao?dia=${dia}`),
 
   // --- Matrizes -----------------------------------------------------------
-  listarMatrizes: () =>
-    USAR_DADOS_DE_EXEMPLO ? daExemplos(exemplos.matrizes) : buscar('/matrizes'),
+  
+
+listarMatrizes: () => buscar('/matrizes'),
+
+buscarMatriz: (id) => buscar(`/matrizes/${id}`),
+
+criarMatriz: async (dados, versao) => {
+  const arquivoBase64 = await arquivoParaBase64(versao.arquivo);
+
+  return enviar('/matrizes', {
+    nome: dados.nome,
+    desenvolvedor: dados.desenvolvedor,
+    observacao: dados.observacao,
+    preview: dados.preview || null,
+    versao: {
+      arquivoNome: versao.arquivoNome,
+      formato: versao.formato,
+      pontos: versao.pontos,
+      vigente: versao.vigente,
+      arquivoBase64,
+    },
+  });
+},
+
+atualizarMatriz: (id, dados) =>
+  enviar(`/matrizes/${id}`, dados, 'PUT'),
+
+adicionarVersao: async (id, dados) => {
+  const arquivoBase64 = await arquivoParaBase64(dados.arquivo);
+
+  return enviar(`/matrizes/${id}/versoes`, {
+    arquivoNome: dados.arquivoNome,
+    formato: dados.formato,
+    pontos: dados.pontos,
+    observacao: dados.observacao,
+    vigente: dados.vigente,
+    arquivoBase64,
+  });
+},
+
+alterarSituacaoVersao: (id, idVersao, situacao) =>
+  enviar(`/matrizes/${id}/versoes/${idVersao}/situacao`, { situacao }, 'PATCH'),
+
+baixarVersao: async (id, idVersao, nomeArquivo) => {
+  const resposta = await fetch(
+    `${BASE}/matrizes/${id}/versoes/${idVersao}/arquivo`
+  );
+
+  if (!resposta.ok) {
+    const corpo = await resposta.json().catch(() => ({}));
+    throw new Error(corpo.erro || 'Não foi possível baixar o arquivo.');
+  }
+
+  const arquivo = await resposta.blob();
+  const url = URL.createObjectURL(arquivo);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nomeArquivo;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  
+setTimeout(() => URL.revokeObjectURL(url), 1000);
+},
 
   // --- Funcionários -------------------------------------------------------
   listarFuncionarios: () =>

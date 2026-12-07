@@ -14,13 +14,28 @@ const NOVA_VERSAO = { arquivo: null, formato: '', pontos: '', observacao: '', vi
 export default function MatrizVersoesPage() {
   const { id } = useParams()
   const { notificar } = useAviso()
-  const { matrizes, baixar, tornarVigente, arquivarVersao, adicionarVersao } = useMatrizes()
-  const m = matrizes.find((x) => x.id === id)
+  const {
+  matrizes,
+  carregando,
+  baixar,
+  tornarVigente,
+  arquivarVersao,
+  adicionarVersao,
+} = useMatrizes();
+  const m = matrizes.find((x) => String(x.id) === String(id))
 
   const [confirmar, setConfirmar] = useState(null) 
   const [enviando, setEnviando] = useState(false)
   const [nv, setNv] = useState(NOVA_VERSAO)
   const [erros, setErros] = useState({})
+
+  if (carregando) {
+  return (
+    <div className="card empty">
+      <p>Carregando histórico de versões...</p>
+    </div>
+  );
+}
 
   if (!m) {
     return (
@@ -48,32 +63,65 @@ export default function MatrizVersoesPage() {
     setNv((x) => ({ ...x, arquivo, formato }))
   }
 
-  const enviarVersao = (ev) => {
-    ev.preventDefault()
-    const e = {}
-    if (!nv.arquivo) e.arquivo = 'Envie o arquivo da nova versão.'
-    if (!(Number.isInteger(Number(nv.pontos)) && Number(nv.pontos) > 0)) e.pontos = 'Informe o número de pontos (inteiro, maior que zero).'
-    setErros(e)
-    if (Object.keys(e).length) return
-    adicionarVersao(m.id, {
-      arquivo: nv.arquivo, arquivoNome: nv.arquivo.name, formato: nv.formato,
-      pontos: Number(nv.pontos), observacao: nv.observacao.trim(), vigente: nv.vigente,
-    })
-    notificar(nv.vigente ? 'Nova versão enviada e marcada como vigente.' : 'Nova versão enviada e deixada em revisão.')
-    fecharEnvio()
+  const enviarVersao = async (ev) => {
+  ev.preventDefault();
+
+  const e = {};
+
+  if (!nv.arquivo) {
+    e.arquivo = 'Envie o arquivo da nova versão.';
   }
 
-  const confirmarAcao = () => {
-    const { tipo, versao } = confirmar
-    if (tipo === 'vigente') {
-      tornarVigente(m.id, versao.id)
-      notificar(`A versão ${versao.numero} agora é a vigente.`)
-    } else {
-      arquivarVersao(m.id, versao.id)
-      notificar(`A versão ${versao.numero} foi arquivada.`)
-    }
-    setConfirmar(null)
+  if (
+    !Number.isInteger(Number(nv.pontos)) ||
+    Number(nv.pontos) <= 0
+  ) {
+    e.pontos = 'Informe o número de pontos (inteiro, maior que zero).';
   }
+
+  setErros(e);
+
+  if (Object.keys(e).length) return;
+
+  try {
+    await adicionarVersao(m.id, {
+      arquivo: nv.arquivo,
+      arquivoNome: nv.arquivo.name,
+      formato: nv.formato,
+      pontos: Number(nv.pontos),
+      observacao: nv.observacao.trim(),
+      vigente: nv.vigente,
+    });
+
+    notificar(
+      nv.vigente
+        ? 'Nova versão enviada e marcada como vigente.'
+        : 'Nova versão enviada e deixada em revisão.'
+    );
+
+    fecharEnvio();
+  } catch (problema) {
+    notificar(problema.message, 'erro');
+  }
+};
+
+  const confirmarAcao = async () => {
+  const { tipo, versao } = confirmar;
+
+  try {
+    if (tipo === 'vigente') {
+      await tornarVigente(m.id, versao.id);
+      notificar(`A versão ${versao.numero} agora é a vigente.`);
+    } else {
+      await arquivarVersao(m.id, versao.id);
+      notificar(`A versão ${versao.numero} foi arquivada.`);
+    }
+
+    setConfirmar(null);
+  } catch (problema) {
+    notificar(problema.message, 'erro');
+  }
+};
 
   return (
     <>
@@ -104,7 +152,7 @@ export default function MatrizVersoesPage() {
           </dl>
           {m.observacao && <p className="muted">{m.observacao}</p>}
           {!vigente && <p className="nota">Esta matriz ainda não tem versão vigente. Marque uma versão como vigente para a produção poder usá-la.</p>}
-          <button type="button" className="btn btn-primary" onClick={() => baixar(atual)}>Baixar arquivo</button>
+          <button type="button" className="btn btn-primary" onClick={() => baixar(m, atual)}>Baixar arquivo</button>
         </div>
       </section>
 
@@ -129,7 +177,7 @@ export default function MatrizVersoesPage() {
                   <td data-rotulo="Observação">{x.observacao || '—'}</td>
                   <td>
                     <div className="acoes-linha">
-                      <button type="button" className="btn btn-sm" onClick={() => baixar(x)}>Baixar</button>
+                      <button type="button" className="btn btn-sm" onClick={() => baixar(m, x)}>Baixar</button>
                       {x.situacao !== 'vigente' && (
                         <button type="button" className="btn btn-sm btn-primary" onClick={() => setConfirmar({ tipo: 'vigente', versao: x })}>
                           Tornar vigente
