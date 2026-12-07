@@ -36,29 +36,27 @@ export default function JanelaPersonalizacao({ pedido, aoFechar, aoAdicionar }) 
       .listarProdutos()
       .then((lista) => setProdutos(lista.filter((p) => p.ativo)))
       .catch((problema) => setErro(problema.message));
+
     api
-  .listarMatrizes()
-  .then((lista) => {
-    const disponiveis = lista
-      .map((matriz) => {
-        const vigente = matriz.versoes?.find(
-          (versao) => versao.situacao === 'vigente'
-        );
-
-        if (!vigente) return null;
-
-        return {
-          ...matriz,
-          versaoVigente: vigente,
-        };
-      })
-      .filter(Boolean);
-
-    setMatrizes(disponiveis);
-  })
-  .catch((problema) => setErro(problema.message));
       .listarMatrizes()
-      .then(setMatrizes)
+      .then((lista) => {
+        const disponiveis = lista
+          .map((matriz) => {
+            const vigente = matriz.versoes?.find(
+              (versao) => versao.situacao === 'vigente'
+            );
+
+            if (!vigente) return null;
+
+            return {
+              ...matriz,
+              versaoVigente: vigente,
+            };
+          })
+          .filter(Boolean);
+
+        setMatrizes(disponiveis);
+      })
       .catch((problema) => setErro(problema.message));
   }, []);
 
@@ -81,56 +79,37 @@ export default function JanelaPersonalizacao({ pedido, aoFechar, aoAdicionar }) 
       return setErro('Escolha a matriz do logo.');
     }
 
-   const matrizSelecionada =
-  tipoBordado === 'Logo'
-    ? matrizes.find(
-        (m) => m.id === Number(bordado.idMatriz)
-      )
-    : null;
+    const matrizSelecionada =
+      tipoBordado === 'Logo'
+        ? matrizes.find((m) => m.id === Number(bordado.idMatriz))
+        : null;
 
-if (tipoBordado === 'Logo' && !matrizSelecionada?.versaoVigente) {
-  return setErro(
-    'A matriz escolhida não possui uma versão vigente. Atualize a lista de matrizes.'
-  );
-}
+    if (tipoBordado === 'Logo' && !matrizSelecionada?.versaoVigente) {
+      return setErro(
+        'A matriz escolhida não possui uma versão vigente. Atualize a lista de matrizes.'
+      );
+    }
 
-const item = {
-  codigoProduto: produto.codigo,
-  quantidade: Number(quantidade),
-  unitario: Number(unitario),
+    const item = {
+      codigoProduto: produto.codigo,
+      quantidade: Number(quantidade),
+      unitario: Number(unitario),
+      bordado:
+        tipoBordado === 'Sem bordado'
+          ? null
+          : {
+              tipo: tipoBordado,
+              texto: tipoBordado === 'Nome' ? bordado.texto.trim() : null,
+              fonte: tipoBordado === 'Nome' ? bordado.fonte : null,
+              idMatriz: tipoBordado === 'Logo' ? matrizSelecionada.id : null,
+              idVersao: tipoBordado === 'Logo' ? matrizSelecionada.versaoVigente.id : null,
+              cor: bordado.cor,
+              tamanho: bordado.tamanho,
+              posicao: bordado.posicao,
+            },
+    };
 
-  bordado:
-    tipoBordado === 'Sem bordado'
-      ? null
-      : {
-          tipo: tipoBordado,
-          texto:
-            tipoBordado === 'Nome'
-              ? bordado.texto.trim()
-              : null,
-
-          fonte:
-            tipoBordado === 'Nome'
-              ? bordado.fonte
-              : null,
-
-          idMatriz:
-            tipoBordado === 'Logo'
-              ? matrizSelecionada.id
-              : null,
-
-          idVersao:
-            tipoBordado === 'Logo'
-              ? matrizSelecionada.versaoVigente.id
-              : null,
-
-          cor: bordado.cor,
-          tamanho: bordado.tamanho,
-          posicao: bordado.posicao,
-        },
-};
-
-const matriz = matrizSelecionada;
+    const matriz = matrizSelecionada;
     const exibicao = {
       produto: produto.nome + (produto.tamanho ? ` · ${produto.tamanho}` : ''),
       sku: produto.sku,
@@ -266,10 +245,10 @@ const matriz = matrizSelecionada;
               >
                 <option value="">Escolha a matriz</option>
                 {matrizes.map((m) => (
-  <option key={m.id} value={m.id}>
-    {m.nome} · versão {m.versaoVigente.numero}
-  </option>
-))}
+                  <option key={m.id} value={m.id}>
+                    {m.nome} · versão {m.versaoVigente.numero}
+                  </option>
+                ))}
               </select>
             </Campo>
           </div>
