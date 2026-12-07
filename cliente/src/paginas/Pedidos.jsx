@@ -17,7 +17,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../componentes/Layout.jsx';
 import CabecalhoPagina from '../componentes/CabecalhoPagina.jsx';
 import Campo from '../componentes/Campo.jsx';
-import Etiqueta from '../componentes/Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
 import JanelaNovoPedido from '../componentes/JanelaNovoPedido.jsx';
 import { api } from '../servicos/api.js';
@@ -41,6 +41,10 @@ const LEGENDA = [
 
 // "Enviado" ainda não está na tabela de cores da Etiqueta: passa o tom aqui.
 const TOM_EXTRA = { Enviado: 'azul' };
+
+// Todo pedido aberto aparece como 'Negociação' (amarelo): é o estado comum
+// desta lista, então não pinta a linha. Quem pinta é a exceção (Cancelado).
+const SITUACAO_NORMAL = ['Negociação'];
 
 const POR_PAGINA = 50; // RF-52
 
@@ -278,7 +282,10 @@ export default function Pedidos({ abrirNovo = false }) {
                 </thead>
                 <tbody>
                   {daPagina.map((pedido) => (
-                    <tr key={pedido.id}>
+                    <tr
+                      key={pedido.id}
+                      className={classeDaLinha(pedido.situacao, { tom: TOM_EXTRA[pedido.situacao], normal: SITUACAO_NORMAL })}
+                    >
                       <td>
                         <Link
                           to={`/pedidos/${pedido.id}`}

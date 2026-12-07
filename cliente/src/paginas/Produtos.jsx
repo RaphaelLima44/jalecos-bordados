@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Layout from '../componentes/Layout.jsx';
 import CabecalhoPagina from '../componentes/CabecalhoPagina.jsx';
 import Campo from '../componentes/Campo.jsx';
-import Etiqueta from '../componentes/Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { api } from '../servicos/api.js';
 
@@ -197,7 +197,10 @@ export default function Produtos() {
                 </thead>
                 <tbody>
                   {visiveis.map((produto) => (
-                    <tr key={produto.codigo} className={produto.ativo ? '' : 'linha--calma'}>
+                    <tr
+                      key={produto.codigo}
+                      className={classeDaLinha(produto.ativo ? 'Ativo' : 'Inativo') || (produto.ativo ? '' : 'linha--calma')}
+                    >
                       <td>
                         <Link
                           to={`/produtos/${produto.codigo}`}

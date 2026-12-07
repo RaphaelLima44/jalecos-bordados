@@ -30,7 +30,7 @@ import { useState, useEffect } from 'react';
 import Layout from '../componentes/Layout.jsx';
 import SuperAdminAbas from '../componentes/SuperAdminAbas.jsx';
 import Campo from '../componentes/Campo.jsx';
-import Etiqueta from '../componentes/Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { api } from '../servicos/api.js';
 import { dinheiro } from '../servicos/formato.js';
@@ -317,7 +317,7 @@ export default function SuperAdminPrecos() {
                 {tabelas.map((tabela) => (
                   <li
                     key={tabela.id}
-                    className={tabela.id === idSelecionada ? 'linha--ativa' : ''}
+                    className={classeDaLinha(tabela.situacao, { selecionada: tabela.id === idSelecionada })}
                     style={{ borderBottom: '1px solid var(--linha-tabela)' }}
                   >
                     <button

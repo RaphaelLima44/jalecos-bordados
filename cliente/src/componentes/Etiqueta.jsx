@@ -49,6 +49,36 @@ const TONS = {
   'Sem acesso': 'cinza',
 };
 
+// Fundo da linha inteira, pela mesma tabela TONS. Só amarelo e vermelho
+// pintam: verde, azul, roxo, ciano e cinza deixam a linha branca. A cor só
+// chama atenção porque é exceção; se toda linha tivesse cor, nenhuma
+// chamaria. As classes estão em estilos/componentes.css.
+const CLASSE_DA_LINHA_POR_TOM = {
+  amarelo: 'linha--atencao',
+  vermelho: 'linha--perigo',
+};
+
+/**
+ * Classe de fundo da linha de uma tabela (ou lista) a partir da situação.
+ *
+ *   <tr className={classeDaLinha(pedido.situacao)}>
+ *   <tr className={classeDaLinha(tarefa.situacao, { normal: ['Pendente'] })}>
+ *   <li className={classeDaLinha(tabela.situacao, { selecionada: id === escolhida })}>
+ *
+ * tom          o mesmo tom passado à <Etiqueta tom=...>, quando há; ganha da tabela.
+ * normal       situações que são o estado comum da tela: não pintam, mesmo
+ *              amarelas (pintar quase tudo de amarelo não informa nada).
+ * selecionada  linha escolhida pela pessoa: 'linha--ativa' ganha da situação.
+ *
+ * A cor nunca substitui a etiqueta: a linha continua com a <Etiqueta> escrita,
+ * para quem não distingue as cores.
+ */
+export function classeDaLinha(texto, { tom, normal = [], selecionada = false } = {}) {
+  if (selecionada) return 'linha--ativa';
+  if (normal.includes(texto)) return '';
+  return CLASSE_DA_LINHA_POR_TOM[tom ?? TONS[texto]] ?? '';
+}
+
 export default function Etiqueta({ texto, tom }) {
   // tom passado por fora ganha; senão procura na tabela; senão cinza.
   const cor = tom ?? TONS[texto] ?? 'cinza';

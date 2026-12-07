@@ -23,7 +23,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import Layout from '../componentes/Layout.jsx';
 import Campo from '../componentes/Campo.jsx';
-import Etiqueta from '../componentes/Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
 import Aviso from '../componentes/Aviso.jsx';
 import BuscaCliente from '../componentes/BuscaCliente.jsx';
@@ -491,7 +491,7 @@ export default function PedidoNovo() {
               </thead>
               <tbody>
                 {pedido.pagamentos.map((pagamento) => (
-                  <tr key={pagamento.id}>
+                  <tr key={pagamento.id} className={classeDaLinha(pagamento.situacao)}>
                     <td>{dataCurta(pagamento.data)}</td>
                     <td className="destaque">
                       {pagamento.tipo}

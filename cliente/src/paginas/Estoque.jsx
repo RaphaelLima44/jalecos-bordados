@@ -7,16 +7,10 @@ import { useState, useEffect } from 'react';
 import Layout from '../componentes/Layout.jsx';
 import CabecalhoPagina from '../componentes/CabecalhoPagina.jsx';
 import Campo from '../componentes/Campo.jsx';
-import Etiqueta from '../componentes/Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
 import Aviso from '../componentes/Aviso.jsx';
 import { api } from '../servicos/api.js';
-
-// A situação decide a cor de fundo da linha inteira, além da etiqueta.
-const CLASSE_DA_LINHA = {
-  'No mínimo': 'linha--atencao',
-  'Sem estoque': 'linha--perigo',
-};
 
 export default function Estoque() {
   const [linhas, setLinhas] = useState([]);
@@ -157,7 +151,7 @@ export default function Estoque() {
                 </thead>
                 <tbody>
                   {visiveis.map((linha) => (
-                    <tr key={linha.id} className={CLASSE_DA_LINHA[linha.situacao] ?? ''}>
+                    <tr key={linha.id} className={classeDaLinha(linha.situacao)}>
                       <td>
                         <span className="destaque">{linha.produto}</span>
                         <span className="lista__detalhe">

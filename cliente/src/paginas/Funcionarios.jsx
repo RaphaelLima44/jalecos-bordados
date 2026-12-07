@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom';
 import Layout from '../componentes/Layout.jsx';
 import CabecalhoPagina from '../componentes/CabecalhoPagina.jsx';
 import Campo from '../componentes/Campo.jsx';
-import Etiqueta from '../componentes/Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
 import Aviso from '../componentes/Aviso.jsx';
 import { api } from '../servicos/api.js';
@@ -144,7 +144,7 @@ export default function Funcionarios() {
                 </thead>
                 <tbody>
                   {visiveis.map((funcionario) => (
-                    <tr key={funcionario.matricula}>
+                    <tr key={funcionario.matricula} className={classeDaLinha(funcionario.acesso)}>
                       <td>
                         <span className="destaque">{funcionario.nome}</span>
                         <span className="lista__detalhe">Matrícula {funcionario.matricula}</span>

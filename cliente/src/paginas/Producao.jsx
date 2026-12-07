@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import Layout from '../componentes/Layout.jsx';
 import CabecalhoPagina from '../componentes/CabecalhoPagina.jsx';
 import Campo from '../componentes/Campo.jsx';
-import Etiqueta from '../componentes/Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from '../componentes/Etiqueta.jsx';
 import { api } from '../servicos/api.js';
 import { duracao } from '../servicos/formato.js';
 
@@ -166,11 +166,13 @@ export default function Producao() {
         <ul className="lista">
           {dados.tarefas.map((tarefa) => {
             const acao = acaoDaTarefa(tarefa.situacao);
+            // Fundo da linha: 'Pendente' é o estado comum da fila e não pinta;
+            // Concluída continua calma.
 
             return (
               <li
                 key={tarefa.id}
-                className={`tarefa ${tarefa.situacao === 'Concluída' ? 'linha--calma' : ''}`}
+                className={`tarefa ${classeDaLinha(tarefa.situacao, { normal: ['Pendente'] }) || (tarefa.situacao === 'Concluída' ? 'linha--calma' : '')}`}
               >
                 <div className="tarefa__horario">
                   <div className="tarefa__hora">{tarefa.hora}</div>

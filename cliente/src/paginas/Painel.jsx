@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom';
 
 import Layout from '../componentes/Layout.jsx';
 import CabecalhoPagina from '../componentes/CabecalhoPagina.jsx';
-import Etiqueta from '../componentes/Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from '../componentes/Etiqueta.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { api } from '../servicos/api.js';
 
@@ -102,7 +102,8 @@ export default function Painel() {
                   </thead>
                   <tbody>
                     {dados.pedidos.map((pedido) => (
-                      <tr key={pedido.id}>
+                      // 'Negociação' é o pedido aberto comum: não pinta (igual à tela de Pedidos).
+                      <tr key={pedido.id} className={classeDaLinha(pedido.situacao, { normal: ['Negociação'] })}>
                         <td className="destaque sem-quebra">{pedido.numero}</td>
                         <td>{pedido.cliente}</td>
                         {/* A urgência vem do servidor como palavra; a cor é

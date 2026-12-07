@@ -6,7 +6,7 @@
 // que a tela de Produção mostra para quem borda e para quem costura.
 import { useState, useEffect } from 'react';
 
-import Etiqueta from './Etiqueta.jsx';
+import Etiqueta, { classeDaLinha } from './Etiqueta.jsx';
 import Icone from './Icone.jsx';
 import JanelaGerarOrdemServico from './JanelaGerarOrdemServico.jsx';
 import JanelaTarefa from './JanelaTarefa.jsx';
@@ -140,7 +140,8 @@ export default function SecaoOrdemServico({ pedido, aoMudar }) {
                   </thead>
                   <tbody>
                     {ordem.tarefas.map((tarefa) => (
-                      <tr key={tarefa.id}>
+                      // 'Pendente' é o estado comum da tarefa (igual à tela de Produção): não pinta.
+                      <tr key={tarefa.id} className={classeDaLinha(STATUS_TAREFA[tarefa.status] ?? tarefa.status, { normal: ['Pendente'] })}>
                         <td className="destaque">{tarefa.nome}</td>
                         <td>{tarefa.responsavel ?? '—'}</td>
                         <td>
